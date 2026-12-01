@@ -26,6 +26,8 @@ public class PlayerMovement : MonoBehaviour
     [Header("Layer Masks")]
     [SerializeField] private LayerMask groundLayer;
 
+    [SerializeField] private Animator animator;
+
     private Vector2 moveInput;
     private InputDevice inputDevice;
     private InputAction xActionRuntime;
@@ -117,8 +119,10 @@ public class PlayerMovement : MonoBehaviour
 
         if(isRagdolled) return;
 
-        Vector3 moveDirection = new Vector3(MoveInput.x, 0, MoveInput.y).normalized; 
+        Vector3 moveDirection = new Vector3(MoveInput.x, 0, MoveInput.y).normalized;
         Vector3 horizontalVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
+        animator.SetFloat("Speed", horizontalVelocity.magnitude);
+        
 
         if(horizontalVelocity.magnitude < maxSpeed || Vector3.Dot(moveDirection, horizontalVelocity) < 0)
         {
@@ -127,6 +131,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (JumpPressed)
         {
+            animator.SetTrigger("Jump");
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
             rb.AddRelativeForce(Vector3.up * jumpSpeed, ForceMode.Impulse);
             isRagdolled = true;
