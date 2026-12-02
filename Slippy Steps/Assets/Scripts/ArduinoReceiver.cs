@@ -7,21 +7,75 @@ using System.IO.Ports;
 /// </summary>
 public class ArduinoReceiver 
 {
-    private readonly bool debugEnabled = false;
+    private static readonly bool debugEnabled = true;
+
+    // config data
     private readonly int center = 512;
     private readonly short mult = 64;
     private readonly SerialPort port;
+    public readonly string ID1;
+    public readonly string ID2;
 
-    public short XMovement { get; private set; }
-    public short YMovement { get; private set; }
-    public bool JumpHeld { get; private set; }
-    //
-    // Start is called before the first frame update
+    // controller output
+    public short XMovement1 { get; private set; }
+    public short YMovement1 { get; private set; }
+    public bool JumpHeld1 { get; private set; }
+    public short XMovement2 { get; private set; }
+    public short YMovement2 { get; private set; }
+    public bool JumpHeld2 { get; private set; }
+    
+    // Initializes the port
     public ArduinoReceiver()
     {
-        port = new("COM3", 19200);
-        port.Open();
-        port.ReadTimeout = 10;
+        if (debugEnabled) Debug.Log("Searching serial ports...");
+        string[] openPorts = SerialPort.GetPortNames();
+
+        // specifically check ports COM1 - COM5
+        foreach (string open in openPorts)
+        {
+            if (!open.Contains("COM")) continue;
+            if (debugEnabled) Debug.Log("Checking port " + open);
+
+            try
+            {
+                // start port
+                port = new(open, 19200);
+                port.Open();
+                port.ReadTimeout = 10;
+                if (debugEnabled) Debug.Log("Opened port " + open);
+
+                if (port.BytesToRead > 0)
+                {
+                    // pair it up
+                    string all = port.ReadExisting();
+                    string[] ids = all.Split('\n');
+                    ID1 = ids[0];
+                    ID2 = ids[1];
+                    if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
+
+                    // tell the arduino to start schmovin
+                    port.WriteLine(ID1.ToString());
+                    port.WriteLine(ID2.ToString());
+                }
+            }
+            // it failed
+            catch (Exception e)
+            {
+                if (debugEnabled)
+                {
+                    Debug.LogWarning($"Serial port {open} failed due to {e}");
+                    Debug.LogWarning(e.StackTrace);
+                }
+
+                // cleanup cleanup everybody do your share
+                if (port != null && port.IsOpen)
+                {
+                    if (debugEnabled) Debug.Log("Closing port " + open);
+                    port.Close();
+                    port.Dispose();
+                }
+            }
+        }
     }
 
     // polls the serial port
@@ -37,16 +91,27 @@ public class ArduinoReceiver
                 string X_Input = ArduinoInputs[0];
                 string Y_Input = ArduinoInputs[1];
                 string B_Input = ArduinoInputs[2];
-                if (debugEnabled) Debug.Log("X Input: " + X_Input + " ... Y Input: " + Y_Input + "... B Input: " + B_Input);
+                string ID = ArduinoInputs[3];
+                if (debugEnabled) Debug.Log("X Input: " + X_Input + " ... Y Input: " + Y_Input + "... B Input: " + B_Input + " ... ID: " + ID);
 
-                XMovement = (short) ((short.Parse(X_Input) - center) * mult);
-                YMovement = (short) ((short.Parse(Y_Input) - center) * mult);
-                JumpHeld = short.Parse(B_Input) > 1;
+                if (ID.Equals(ID1))
+                {
+                    XMovement1 = (short)((short.Parse(X_Input) - center) * mult);
+                    YMovement1 = (short)((short.Parse(Y_Input) - center) * mult);
+                    JumpHeld1 = short.Parse(B_Input) > 1;
+                }
+                else if (ID.Equals(ID2))
+                {
+                    XMovement2 = (short)((short.Parse(X_Input) - center) * mult);
+                    YMovement2 = (short)((short.Parse(Y_Input) - center) * mult);
+                    JumpHeld2 = short.Parse(B_Input) > 1;
+                }
+                else if (debugEnabled) Debug.Log("uhm. that's... not an arduino. not ***MY*** arduino.");
             }
             // the immense catch block count
             catch (System.IO.IOException e)
             {
-                Debug.LogWarning($"IOException (check COM3 port): {e}");
+                Debug.LogWarning($"IOException: {e}");
             }
             catch (TimeoutException)
             {
@@ -58,5 +123,11 @@ public class ArduinoReceiver
                 Debug.LogWarning($"Exception caught: {e}");
             }
         }
+    }
+
+    public void Close()
+    {
+        port.Close();
+        port.Dispose();
     }
 }

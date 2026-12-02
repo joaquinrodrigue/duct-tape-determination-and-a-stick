@@ -1,4 +1,4 @@
-using System.Linq;
+/*using System.Linq;
 using System.Runtime.InteropServices;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -35,16 +35,17 @@ public struct ArduinoDeviceState : IInputStateTypeInfo
 /// <summary>
 /// Arduino input device
 /// </summary>
-[InputControlLayout(stateType = typeof(ArduinoDeviceState))]
+*//*[InputControlLayout(stateType = typeof(ArduinoDeviceState))]
 #if UNITY_EDITOR
 [InitializeOnLoad]
-#endif
-public class ArduinoControlDevice : InputDevice, IInputUpdateCallbackReceiver
+#endif*/
+/*public class ArduinoControlDevice : InputDevice, IInputUpdateCallbackReceiver
 {
     private readonly static string InterfaceName = "ArduinoInputDevice";
     private readonly static string ProductName = "ArduinoInputDevice";
 
     private static ArduinoReceiver api;
+
     public AxisControl xAxis { get; private set; }
     public AxisControl yAxis { get; private set; }
     public ButtonControl button { get; private set; }
@@ -106,11 +107,20 @@ public class ArduinoControlDevice : InputDevice, IInputUpdateCallbackReceiver
     /// </summary>
     public void OnUpdate()
     {
-        ArduinoDeviceState state = new();
-        api.PollInput();
-        state.xAxis = api.XMovement;
-        state.yAxis = api.YMovement;
-        state.button = (byte) (api.JumpHeld ? 1 : 0);
-        InputSystem.QueueStateEvent(this, state);
+        try
+        {
+            ArduinoDeviceState state = new();
+            api.PollInput();
+            state.xAxis = api.XMovement;
+            state.yAxis = api.YMovement;
+            state.button = (byte)(api.JumpHeld ? 1 : 0);
+            InputSystem.QueueStateEvent(this, state);
+        }
+        catch
+        {
+            Debug.Log("Error happened, cancelling controller");
+            InputSystem.RemoveDevice(this);
+
+        }
     }
-}
+}*/
