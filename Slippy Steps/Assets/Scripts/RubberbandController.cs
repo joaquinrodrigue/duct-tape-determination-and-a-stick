@@ -10,6 +10,7 @@ public class RubberbandController : MonoBehaviour
     [SerializeField] private float maxStretch = 12f;
     [SerializeField] private float springDamping = 4f;
     [SerializeField] private float springRestLength = 1.5f;
+    [SerializeField] private float impactDragImpulse = 8f;
 
     private List<Rigidbody> playerRbs = new();
     public List<PlayerMovement> playerMovementScripts = new();
@@ -18,20 +19,22 @@ public class RubberbandController : MonoBehaviour
     {
         if(playerRbs == null || playerRbs.Count == 0)  return;
 
-        Vector3 center = Vector3.zero;
-        int activeCount = 0;
+        Vector3 weightedPositionSum = Vector3.zero;
+        float totalMass = 0f;
         foreach (Rigidbody rb in playerRbs)
         {
             if(rb != null)
             {
                 if(!playerMovementScripts.Contains(rb.GetComponent<PlayerMovement>()))
                     playerMovementScripts.Add(rb.GetComponent<PlayerMovement>());
-                center += rb.position;
-                activeCount++;
+
+                float mass = Mathf.Max(rb.mass, 0.001f);
+                weightedPositionSum += rb.position * mass;
+                totalMass += mass;
             }
         }
-        if(activeCount == 0) return;
-        center /= activeCount;
+        if(totalMass <= 0f) return;
+        Vector3 center = weightedPositionSum / totalMass;
 
         transform.position = center;
 
@@ -63,15 +66,40 @@ public class RubberbandController : MonoBehaviour
     {
         if(!playerRbs.Contains(playerRb))
             playerRbs.Add(playerRb);
-        if(!playerMovementScripts.Contains(playerRb.GetComponent<PlayerMovement>()))
-            playerMovementScripts.Add(playerRb.GetComponent<PlayerMovement>());
+
+        PlayerMovement playerMovement = playerRb.GetComponent<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            if(!playerMovementScripts.Contains(playerMovement))
+                playerMovementScripts.Add(playerMovement);
+            playerMovement.SetRubberbandController(this);
+        }
     }
 
     public void RemovePlayer(Rigidbody playerRb)
     {
         if(playerRbs.Contains(playerRb))
             playerRbs.Remove(playerRb);
-        if(playerMovementScripts.Contains(playerRb.GetComponent<PlayerMovement>()))
-            playerMovementScripts.Remove(playerRb.GetComponent<PlayerMovement>());
+
+        PlayerMovement playerMovement = playerRb.GetComponent<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            if(playerMovementScripts.Contains(playerMovement))
+                playerMovementScripts.Remove(playerMovement);
+            playerMovement.SetRubberbandController(null);
+        }
+    }
+
+    public void ApplyImpactDrag(Rigidbody hitPlayer, Vector3 impactDirection)
+    {
+        Vector3 horizontalDirection = Vector3.ProjectOnPlane(impactDirection, Vector3.up);
+        if (horizontalDirection.sqrMagnitude < 0.001f) return;
+
+        horizontalDirection.Normalize();
+        foreach (Rigidbody player in playerRbs)
+        {
+            if (player == null || player == hitPlayer) continue;
+            player.AddForce(horizontalDirection * impactDragImpulse, ForceMode.Impulse);
+        }
     }
 }

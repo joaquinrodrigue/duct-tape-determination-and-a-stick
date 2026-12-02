@@ -107,7 +107,7 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
 
     public void Initialize() 
     { 
-#if UNITY_EDITOR || UNITY_STANDALONE
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
         // we still run through the receiver object 
         try
         {
@@ -146,12 +146,12 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
                 product = ProductName,
                 serial = api.ID1
             }) as ArduinoSideADevice;
-            leftController = InputSystem.AddDevice(new InputDeviceDescription
+            rightController = InputSystem.AddDevice(new InputDeviceDescription
             {
                 interfaceName = InterfaceRightName,
                 product = ProductName,
                 serial = api.ID2
-            }) as ArduinoSideADevice;
+            }) as ArduinoSideBDevice;
         }
 
         // make sure input system calls the callback
@@ -208,7 +208,8 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
 public static class ControllerLoader
 {
     private static ArduinoControlDevice one;
-    private static ArduinoControlDevice two;
+    private static bool listeningForDeviceChanges;
+    private static bool initialized;
 
     static ControllerLoader()
     {
@@ -218,13 +219,18 @@ public static class ControllerLoader
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     private static void StartItUp()
     {
+        if (listeningForDeviceChanges || initialized) return;
         InputSystem.onDeviceChange += RecheckForControllers;
+        listeningForDeviceChanges = true;
     }
 
     private static void RecheckForControllers(InputDevice _, InputDeviceChange change)
     {
-        // literally going to just make two and hope for the best
+        if (initialized) return;
+
+        initialized = true;
+        listeningForDeviceChanges = false;
+        InputSystem.onDeviceChange -= RecheckForControllers;
         one = new ArduinoControlDevice();
-        two = new ArduinoControlDevice();
     }
 }

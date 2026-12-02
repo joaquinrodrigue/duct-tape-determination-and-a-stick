@@ -4,24 +4,36 @@ using UnityEngine;
 public class CrashCheck : MonoBehaviour
 {
     [SerializeField] private float knockbackForce = 2f;
+    [SerializeField] private float playerKnockbackImpulse = 30f;
+    [SerializeField] private float playerUpwardKnockbackRatio = 0.35f;
+    [SerializeField] private float playerMassMultiplier = 3f;
     public bool isGrounded = true;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     public void OnCollisionEnter(Collision other)
     {
         PenguinAI penguinAI = GetComponentInParent<PenguinAI>();
-        if (other.gameObject.CompareTag("Enemy") || other.gameObject.CompareTag("Player"))
+        PlayerMovement playerMovement = other.collider.GetComponentInParent<PlayerMovement>();
+        bool hitPlayer = playerMovement != null;
+        bool hitEnemy = other.gameObject.CompareTag("Enemy");
+        if (hitPlayer || hitEnemy)
         {
-            if (other.gameObject.CompareTag("Player"))
+            if (hitPlayer)
             {
-                PlayerMovement playerMovement = other.gameObject.GetComponent<PlayerMovement>();
-                if (playerMovement != null)
-                {
-                    // playerMovement.RagdollWakeup();
+                Vector3 knockbackDirection = Vector3.ProjectOnPlane(
+                    playerMovement.transform.position - transform.position,
+                    Vector3.up);
+                if (knockbackDirection.sqrMagnitude < 0.001f)
+                    knockbackDirection = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+                if (knockbackDirection.sqrMagnitude < 0.001f)
+                    knockbackDirection = Vector3.forward;
 
-                }
+                Vector3 knockbackImpulse = (knockbackDirection.normalized
+                    + Vector3.up * playerUpwardKnockbackRatio) * playerKnockbackImpulse;
+                playerMovement.ReceiveEnemyHit(knockbackImpulse, playerMassMultiplier);
             }
-            if (other.gameObject.CompareTag("Enemy"))
+
+            if (hitEnemy)
             {
                 PenguinAI enemyAI = other.gameObject.GetComponent<PenguinAI>();
                 if (enemyAI != null)
