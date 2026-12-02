@@ -1,10 +1,14 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(FloorCheck))]
 public class PenguinAI : MonoBehaviour
 {
-    public enum State { Wander, Charging, Sliding, Braking, Cooldown, Crash}
+    private const int PositionHistoryCapacity = 4;
+    private const float PositionSampleInterval = 0.25f;
+
+    public enum State { Wander, Charging, Sliding, Braking, Cooldown, Crash, Approaching }
 
     [Header("Target")]
     [SerializeField] private Transform target;
@@ -12,7 +16,11 @@ public class PenguinAI : MonoBehaviour
     [SerializeField] private float facingLineLength = 1f;    // debug gizmo only
 
     [Header("Perception")]
-    [SerializeField] private float perceptionRadius = 8f;
+    [SerializeField] private float perceptionRadius = 20f;
+
+    [Header("Approach")]
+    [SerializeField] private float approachSpeed = 2.5f;
+    [SerializeField] private float chargeDistance = 3f;
 
     [Header("Wander")]
     [SerializeField] private float wanderSpeed = 1.5f;
@@ -42,11 +50,18 @@ public class PenguinAI : MonoBehaviour
     private float brakeAcceleration;
     private float brakeTurnSpeed;
     private Quaternion turnAroundRotation;   // the "facing away" goal, set at launch
+    private readonly List<Vector3> positionHistory = new List<Vector3>(PositionHistoryCapacity);
+    private float positionSampleTimer;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
         floorCheck = GetComponent<FloorCheck>();
+
+        for (int i = 0; i < PositionHistoryCapacity; i++)
+        {
+            positionHistory.Add(transform.position);
+        }
     }
 
     private void Start()
@@ -66,6 +81,8 @@ public class PenguinAI : MonoBehaviour
     {
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, perceptionRadius);
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(transform.position, chargeDistance);
     }
 
     // ---------- State machine core ----------
@@ -80,9 +97,21 @@ public class PenguinAI : MonoBehaviour
 
     private void FixedUpdate()
     {
+        positionSampleTimer += Time.fixedDeltaTime;
+        if (positionSampleTimer >= PositionSampleInterval)
+        {
+            positionSampleTimer -= PositionSampleInterval;
+            if (floorCheck.IsGrounded())
+            {
+                positionHistory.RemoveAt(0);
+                positionHistory.Add(transform.position);
+            }
+        }
+
         switch (state)
         {
             case State.Wander:   UpdateWander();   break;
+            case State.Approaching: UpdateApproaching(); break;
             case State.Charging: UpdateCharging(); break;
             case State.Sliding:  UpdateSliding();  break;
             case State.Braking:  UpdateBraking();  break;
@@ -127,8 +156,7 @@ public class PenguinAI : MonoBehaviour
     {
         if (FlatDistanceToTarget() <= perceptionRadius && floorCheck.IsGrounded())
         {
-            StopMoving();
-            SetState(State.Charging, chargeTime);
+            SetState(State.Approaching);
             return;
         }
 
@@ -154,6 +182,27 @@ public class PenguinAI : MonoBehaviour
         }
 
         SetFlatVelocity(forward * wanderSpeed);
+    }
+
+    private void UpdateApproaching()
+    {
+        float distance = FlatDistanceToTarget();
+        if (distance > perceptionRadius || !floorCheck.IsGrounded())
+        {
+            StopMoving();
+            SetState(State.Wander);
+            return;
+        }
+
+        if (distance <= chargeDistance)
+        {
+            StopMoving();
+            SetState(State.Charging, chargeTime);
+            return;
+        }
+
+        FaceTarget();
+        SetFlatVelocity(GetFlatDirectionToTarget() * approachSpeed);
     }
 
     private void PickWanderDirection()
@@ -271,6 +320,12 @@ public class PenguinAI : MonoBehaviour
     }
 
     // ---------- Movement helpers ----------
+
+    public void TeleportToOldestRecordedPosition()
+    {
+        body.position = positionHistory[0];
+        body.linearVelocity = Vector3.zero;
+    }
 
     private Vector3 FlatVelocity()
     {
