@@ -127,13 +127,13 @@ public class HelperAI : MonoBehaviour
             cooldownTimer += Time.deltaTime;
             float t = Mathf.Clamp01(cooldownTimer / stompCooldown);
             Vector3 playerPosition = target.position;
-            Vector3 riseTargetPosition = new Vector3(playerPosition.x, targetHeight, playerPosition.z);
+            Vector3 riseTargetPosition = new Vector3(playerPosition.x, playerPosition.y + targetHeight, playerPosition.z);
             transform.position = Vector3.Lerp(groundPosition, riseTargetPosition, t);
             yield return null;
         }
 
         Vector3 finalPlayerPosition = target.position;
-        transform.position = new Vector3(finalPlayerPosition.x, targetHeight, finalPlayerPosition.z);
+        transform.position = new Vector3(finalPlayerPosition.x, finalPlayerPosition.y + targetHeight, finalPlayerPosition.z);
         canStomp = true;
         SetState(State.Looking);
     }
@@ -143,7 +143,7 @@ public class HelperAI : MonoBehaviour
         while (state == State.Looking)
         {
             Vector3 playerPosition = target.position;
-            transform.position = new Vector3(playerPosition.x, targetHeight, playerPosition.z);
+            transform.position = new Vector3(playerPosition.x, playerPosition.y + targetHeight, playerPosition.z);
             yield return null;
         }
     }
