@@ -160,7 +160,9 @@ MonoBehaviour:
   target: {fileID: 0}
   turnSpeed: 360
   facingLineLength: 1
-  perceptionRadius: 8
+  perceptionRadius: 20
+  approachSpeed: 2.5
+  chargeDistance: 3
   wanderSpeed: 1.5
   wanderTurnSpeed: 120
   wanderRetargetTime: {x: 2, y: 5}
