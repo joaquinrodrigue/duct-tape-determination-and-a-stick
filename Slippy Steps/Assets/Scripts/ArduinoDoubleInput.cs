@@ -191,7 +191,8 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
 public static class ControllerLoader
 {
     private static ArduinoControlDevice one;
-    private static ArduinoControlDevice two;
+    private static bool listeningForDeviceChanges;
+    private static bool initialized;
 
     static ControllerLoader()
     {

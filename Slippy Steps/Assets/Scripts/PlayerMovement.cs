@@ -36,12 +36,15 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector2 moveInput;
     private InputDevice inputDevice;
+    private RubberbandController rubberbandController;
+    private bool developerKeyboardControl;
     private InputAction xActionRuntime;
     private InputAction yActionRuntime;
     private InputAction jumpActionRuntime;
 
     private CapsuleCollider capsuleCollider;
     private float capsuleHalfHeight;
+    private float originalMass;
     private float ragdollStartTime;
     private Coroutine wakeupCoroutine;
 
@@ -56,12 +59,15 @@ public class PlayerMovement : MonoBehaviour
     {
         if(rb == null) 
             rb = GetComponent<Rigidbody>();
+        originalMass = rb.mass;
         capsuleCollider = GetComponent<CapsuleCollider>();
         capsuleHalfHeight = capsuleCollider.height * 0.5f * transform.localScale.y;
     }
 
     void Start()
     {
+        if (developerKeyboardControl) return;
+
         xActionRuntime = playerInput.actions.FindAction(xAxisAction.action.name);
         yActionRuntime = playerInput.actions.FindAction(yAxisAction.action.name);
         jumpActionRuntime = playerInput.actions.FindAction(jumpAction.action.name);
@@ -90,9 +96,21 @@ public class PlayerMovement : MonoBehaviour
     
     void OnDisable()
     {
-        xActionRuntime.Disable();
-        yActionRuntime.Disable();
-        jumpActionRuntime.Disable();
+        xActionRuntime?.Disable();
+        yActionRuntime?.Disable();
+        jumpActionRuntime?.Disable();
+    }
+
+    public void EnableDeveloperKeyboardControl()
+    {
+        developerKeyboardControl = true;
+        if (playerInput != null)
+            playerInput.enabled = false;
+    }
+
+    public void SetRubberbandController(RubberbandController controller)
+    {
+        rubberbandController = controller;
     }
 
     private void OnXMoveEnter(InputAction.CallbackContext ctx)
@@ -130,12 +148,34 @@ public class PlayerMovement : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (developerKeyboardControl)
+            ReadDeveloperKeyboardInput();
+
         if(IsRagdolled && GroundCheck() && !isWakingUp)
         {
             Debug.Log("Ragdoll detected and grounded, starting wakeup sequence");
             if(wakeupCoroutine == null)
                 wakeupCoroutine = StartCoroutine(RagdollWakeup());
         }
+    }
+
+    private void ReadDeveloperKeyboardInput()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+        {
+            moveInput = Vector2.zero;
+            JumpHeld = false;
+            return;
+        }
+
+        moveInput = new Vector2(
+            (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
+            (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
+
+        JumpHeld = keyboard.spaceKey.isPressed;
+        if (keyboard.spaceKey.wasPressedThisFrame && !IsRagdolled && !isWakingUp)
+            JumpPressed = true;
     }
 
     void FixedUpdate()
@@ -196,6 +236,16 @@ public class PlayerMovement : MonoBehaviour
 
         rb.AddTorque(spinAxis * ragdollSpinSpeed, ForceMode.VelocityChange);
 
+    }
+
+    public void ReceiveEnemyHit(Vector3 knockbackImpulse, float massMultiplier)
+    {
+        if (!IsRagdolled || isWakingUp)
+            TriggerRagdoll();
+
+        rb.mass = Mathf.Max(rb.mass, originalMass * Mathf.Max(1f, massMultiplier));
+        rb.AddForce(knockbackImpulse, ForceMode.Impulse);
+        rubberbandController?.ApplyImpactDrag(rb, knockbackImpulse);
     }
 
     public bool GetJumpPressed()
