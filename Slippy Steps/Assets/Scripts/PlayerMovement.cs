@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[RequireComponent(typeof(CapsuleCollider))]
 public class PlayerMovement : MonoBehaviour
 {
     
@@ -10,8 +11,13 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float acceleration = 50f;
     [SerializeField] private float maxSpeed = 10.0f;
     [SerializeField] private float jumpSpeed = 8.0f;
-    [SerializeField] private bool isRagdolled = false;
     [SerializeField] private bool isWakingUp = false;
+
+    [Header("Ragdoll Settings")]
+    [SerializeField] private float ragdollSpinSpeed = 12f;
+    [SerializeField] private float ragdollGroundWait = 1f;
+    [SerializeField] private float standUpDuration = 0.25f;
+    [SerializeField] private float groundCheckRadius = 0.2f;
 
     [Header("Input Actions")]
     [SerializeField] private PlayerInput playerInput;
@@ -32,12 +38,26 @@ public class PlayerMovement : MonoBehaviour
     private InputAction yActionRuntime;
     private InputAction jumpActionRuntime;
 
+    private CapsuleCollider capsuleCollider;
+    private float capsuleHalfHeight;
+    private float ragdollStartTime;
+    private Coroutine wakeupCoroutine;
+
     public InputDevice InputDevice { get => inputDevice; set => inputDevice = value; }
     public Vector2 MoveInput { get => moveInput; }
     public bool JumpHeld { get; private set; }
     public bool JumpPressed { get; private set; }
+    public bool IsRagdolled { get; private set; }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Awake()
+    {
+        if(rb == null) 
+            rb = GetComponent<Rigidbody>();
+        capsuleCollider = GetComponent<CapsuleCollider>();
+        capsuleHalfHeight = capsuleCollider.height * 0.5f * transform.localScale.y;
+    }
+
     void Start()
     {
         xActionRuntime = playerInput.actions.FindAction(xAxisAction.action.name);
@@ -75,7 +95,6 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnXMoveEnter(InputAction.CallbackContext ctx)
     {
-        if(isRagdolled) return;
         moveInput.x = ctx.ReadValue<float>();
     }
 
@@ -97,6 +116,7 @@ public class PlayerMovement : MonoBehaviour
     private void OnJumpEnter(InputAction.CallbackContext ctx)
     {
         JumpHeld = true;
+        if(IsRagdolled || isWakingUp) return;
         JumpPressed = true;
     }
 
@@ -108,49 +128,136 @@ public class PlayerMovement : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-
-        if(isRagdolled && GroundCheck() && !isWakingUp)
+        if(IsRagdolled && GroundCheck() && !isWakingUp)
         {
             Debug.Log("Ragdoll detected and grounded, starting wakeup sequence");
-            StartCoroutine(RagdollWakeup());
+            if(wakeupCoroutine == null)
+                wakeupCoroutine = StartCoroutine(RagdollWakeup());
         }
+    }
 
-        if(isRagdolled) return;
+    void FixedUpdate()
+    {
+        if(IsRagdolled) return;
 
-        Vector3 moveDirection = new Vector3(MoveInput.x, 0, MoveInput.y).normalized; 
-        Vector3 horizontalVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
+        Vector3 moveDirection = new Vector3(MoveInput.x, 0f, MoveInput.y).normalized; 
+        Vector3 horizontalVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-        if(horizontalVelocity.magnitude < maxSpeed || Vector3.Dot(moveDirection, horizontalVelocity) < 0)
+        if(horizontalVelocity.magnitude < maxSpeed || Vector3.Dot(moveDirection, horizontalVelocity) < 0f)
         {
-            rb.AddRelativeForce(acceleration * moveDirection, ForceMode.Acceleration);
+            rb.AddForce(acceleration * moveDirection, ForceMode.Acceleration);
         }
 
         if (JumpPressed)
         {
+            JumpPressed = false;
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
-            rb.AddRelativeForce(Vector3.up * jumpSpeed, ForceMode.Impulse);
-            isRagdolled = true;
+            rb.AddForce(Vector3.up * jumpSpeed, ForceMode.Impulse);
+            TriggerRagdoll();
         }
+        
+    }
+
+    public void TriggerRagdoll(Vector3? customSpinAxis = null)
+    {
+        if(wakeupCoroutine != null)
+        {
+            StopCoroutine(wakeupCoroutine);
+            wakeupCoroutine = null;
+        }
+
+        isWakingUp = false;
+        IsRagdolled = true;
+        JumpPressed = false;
+        ragdollStartTime = Time.time;
+
+        rb.constraints = RigidbodyConstraints.None;
+
+        Vector3 moveDir = new Vector3(MoveInput.x, 0f, MoveInput.y);
+        Vector3 spinAxis;
+        if(customSpinAxis.HasValue && customSpinAxis.Value.sqrMagnitude > 0.001f)
+        {
+            spinAxis = customSpinAxis.Value.normalized;
+        }
+        else if(moveDir.sqrMagnitude > 0.001f)
+        {
+            Vector3  tumbleAxis = Vector3.Cross(Vector3.up, moveDir.normalized);
+            spinAxis = (tumbleAxis + UnityEngine.Random.insideUnitSphere * 0.35f).normalized;
+        }
+        else
+        {
+            spinAxis = UnityEngine.Random.onUnitSphere;
+        }
+
+        rb.AddTorque(spinAxis * ragdollSpinSpeed, ForceMode.VelocityChange);
+
     }
 
     public bool GetJumpPressed()
     {
-        if(isRagdolled) return false;
+        if(IsRagdolled) return false;
         return JumpPressed;
     }
 
     public bool GroundCheck()
     {
-        Debug.DrawRay(transform.position + Vector3.down, Vector3.down * 0.01f, Color.red, .016f);
-        return Physics.SphereCast(transform.position + Vector3.down, 0.1f, Vector3.down, out _, 0.05f, groundLayer);
+        float originOffset = 0.15f;
+        Vector3 origin = transform.position + Vector3.up * originOffset;
+        float castDistance = capsuleHalfHeight;
+        Debug.DrawRay(origin, Vector3.down * (castDistance + groundCheckRadius), Color.red, 0.016f);
+        return Physics.SphereCast(origin, groundCheckRadius, Vector3.down, out _, castDistance, groundLayer);
     }
 
     private IEnumerator RagdollWakeup()
     {
         Debug.Log("Ragdoll waking up");
+
         isWakingUp = true;
-        yield return new WaitForSeconds(1f);
-        isRagdolled = false;
+
+        float waitEllapsed = 0f;
+        while(waitEllapsed < ragdollGroundWait)
+        {
+            if(!GroundCheck())
+            {
+                isWakingUp = false;
+                wakeupCoroutine = null;
+                yield break;
+            }
+            waitEllapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        rb.angularVelocity = Vector3.zero;
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
+
+        Quaternion startRotation = rb.rotation;
+        Quaternion uprightRotation = Quaternion.Euler(0f, transform.rotation.eulerAngles.y, 0f);
+        
+        float startY = rb.position.y;
+        float targetY = startY;
+        if (Physics.Raycast(rb.position + Vector3.up * (capsuleHalfHeight + 0.5f), Vector3.down, out RaycastHit hit, capsuleHalfHeight * 2f + 1.5f, groundLayer))
+        {
+            targetY = Mathf.Max(startY, hit.point.y + capsuleHalfHeight + 0.02f);
+        }
+
+        float elapsed = 0f;
+        while(elapsed < standUpDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / standUpDuration);
+            float smoothT = t * t * (3f - 2f * t);
+
+            rb.MoveRotation(Quaternion.Slerp(startRotation, uprightRotation, smoothT));
+
+            Vector3 nextPos = rb.position;
+            nextPos.y = Mathf.Max(nextPos.y, Mathf.Lerp(startY, targetY, smoothT));
+            rb.MovePosition(nextPos);
+
+            yield return new WaitForFixedUpdate();
+        }
+        
+        rb.MoveRotation(uprightRotation);
+        IsRagdolled = false;
         isWakingUp = false;
         JumpPressed = false;
     }

@@ -49,7 +49,7 @@ public class RubberbandController : MonoBehaviour
                 float stretchRatio = Mathf.Clamp01(displacement / maxStretch);
                 float powerCurve = stretchRatio * stretchRatio;
 
-                Vector3 springForce = toCenter.normalized * maxStiffness * powerCurve;
+                Vector3 springForce = toCenter.normalized * maxStiffness * powerCurve / rb.mass;
 
                 Debug.Log("AccelerationEvent: " + springForce);
 
