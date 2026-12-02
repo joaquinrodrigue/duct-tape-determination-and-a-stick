@@ -15,9 +15,10 @@ GameObject:
   - component: {fileID: 4837179500325666685}
   - component: {fileID: 2159605533596394675}
   - component: {fileID: 3974249633610842761}
-  m_Layer: 3
+  - component: {fileID: -6437051671686122878}
+  m_Layer: 7
   m_Name: Player1
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -110,7 +111,7 @@ CapsuleCollider:
     m_Bits: 0
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
-  m_ProvidesContacts: 1
+  m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.5
@@ -159,9 +160,11 @@ MonoBehaviour:
   acceleration: 50
   maxSpeed: 30
   jumpSpeed: 10
-  isRagdolled: 0
   isWakingUp: 0
-  inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  ragdollSpinSpeed: 12
+  ragdollGroundWait: 1
+  standUpDuration: 0.25
+  groundCheckRadius: 0.2
   playerInput: {fileID: 3974249633610842761}
   xAxisAction: {fileID: -385235971158047383, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   yAxisAction: {fileID: -2976979062909377180, guid: 052faaac586de48259a63d0c4782560b, type: 3}
@@ -169,7 +172,8 @@ MonoBehaviour:
   rb: {fileID: 4837179500325666685}
   groundLayer:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 8
+  animator: {fileID: -6437051671686122878}
 --- !u!114 &3974249633610842761
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200,3 +204,25 @@ MonoBehaviour:
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!95 &-6437051671686122878
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7889471228741091793}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 3ae35eba321bb4409a33c4cbf520282f, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
