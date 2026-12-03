@@ -209,15 +209,12 @@ public static class ControllerLoader
     static void ResetControllers()
     {
         if (one != null) one.Dispose();
-        if (two != null) two.Dispose();
         one = null;
-        two = null;
     }
 
     [MenuItem("Build Arduino Controllers", menuItem = "Arduino/Build Arduino Controllers")]
     static void BuildControllers()
     {
         if (one == null) one = new ArduinoControlDevice();
-        if (two == null) two = new ArduinoControlDevice();
     }
 }

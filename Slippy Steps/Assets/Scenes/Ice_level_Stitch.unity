@@ -146,6 +146,60 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 0}
+--- !u!1 &64795769
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 64795770}
+  - component: {fileID: 64795771}
+  - component: {fileID: 918273641}
+  m_Layer: 0
+  m_Name: Death_Floor (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &64795770
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 64795769}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.2, y: -5.1, z: 67}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2010689732}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &64795771
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 64795769}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 65.1, y: 1, z: 82.8}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &103317281
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -413,6 +467,18 @@ PrefabInstance:
       propertyPath: m_TagString
       value: Enemy
       objectReference: {fileID: 0}
+    - target: {fileID: 2591965134923443369, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: knockbackForce
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2591965134923443369, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: playerKnockbackImpulse
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 2591965134923443369, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: playerUpwardKnockbackRatio
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: target
       value: 
@@ -560,6 +626,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: maxStiffness
+      value: 2000
+      objectReference: {fileID: 0}
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: supportingKnockbackScale
+      value: 0.915
+      objectReference: {fileID: 0}
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: minimumSupportingKnockbackScale
+      value: 0.555
+      objectReference: {fileID: 0}
     - target: {fileID: 1957659042753013818, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
       propertyPath: m_Name
       value: tetherpoint
@@ -1054,6 +1132,34 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1957659042753013818, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
   m_PrefabInstance: {fileID: 466024894}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &918273641
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 64795769}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ccf0efce42ec4a5ba8920e9827c2bf9, type: 3}
+  m_Name: RespawnWithPenalty
+  m_EditorClassIdentifier: Assembly-CSharp::RespawnWithPenalty
+  timePenaltySeconds: 10
+  gameStateController: {fileID: 0}
+--- !u!114 &918273642
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645260148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ccf0efce42ec4a5ba8920e9827c2bf9, type: 3}
+  m_Name: RespawnWithPenalty
+  m_EditorClassIdentifier: Assembly-CSharp::RespawnWithPenalty
+  timePenaltySeconds: 10
+  gameStateController: {fileID: 0}
 --- !u!1001 &1006724527
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1113,6 +1219,18 @@ PrefabInstance:
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString
       value: Enemy
+      objectReference: {fileID: 0}
+    - target: {fileID: 2591965134923443369, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: knockbackForce
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2591965134923443369, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: playerKnockbackImpulse
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 2591965134923443369, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: playerUpwardKnockbackRatio
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: target
@@ -1311,6 +1429,60 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 0}
+--- !u!1 &1645260148
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1645260149}
+  - component: {fileID: 1645260150}
+  - component: {fileID: 918273642}
+  m_Layer: 0
+  m_Name: Death_Floor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1645260149
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645260148}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -3.2, y: -1.4, z: 1.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2010689732}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1645260150
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645260148}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 49, y: 1, z: 51}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1647505937
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1377,6 +1549,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4673444158374009307, guid: b65a09a1191cd435cba048f56a9fb9dd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1310238326}
+    - targetCorrespondingSourceObject: {fileID: 4673444158374009307, guid: b65a09a1191cd435cba048f56a9fb9dd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1645260149}
+    - targetCorrespondingSourceObject: {fileID: 4673444158374009307, guid: b65a09a1191cd435cba048f56a9fb9dd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 64795770}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 4179120270125793961, guid: b65a09a1191cd435cba048f56a9fb9dd, type: 3}
       insertIndex: -1
@@ -1464,6 +1642,9 @@ MonoBehaviour:
   collisionPadding: 0.1
   obstructionSmoothTime: 0.05
   recoverySmoothTime: 0.25
+  maxAlternativeDistance: 12
+  maxAlternativeHeight: 8
+  alternativeSearchSteps: 4
   spiralHeightPerRevolution: 16
 --- !u!1 &1905107512 stripped
 GameObject:

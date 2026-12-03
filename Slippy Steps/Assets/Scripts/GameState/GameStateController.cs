@@ -15,15 +15,16 @@ public class GameStateController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private RubberbandController rubberbandController;
     [SerializeField] private Transform startPoint;
+    [SerializeField, Min(0f)] private float respawnOffsetRadius = 2f;
     [SerializeField] private GameObject playerPrefab;
     [SerializeField] private InputActionAsset inputActionAsset;
 
     private const int DeveloperPlayerCount = 4;
-    private bool isPaused;
     private bool developerMode;
     private List<GameObject> players = new();
     private List<InputDevice> inputDevices = new();
     private Coroutine developerSpawnRoutine;
+    private float nextDeathRespawnTime;
 
     public InputActionReference pauseAction;
     public InputActionReference restartAction;
@@ -73,20 +74,25 @@ public class GameStateController : MonoBehaviour
 
     private void UpdateTimer()
     {
+        timer = Mathf.Max(0, timer - 1);
+        UpdateTimerDisplay();
+        if (timer == 0)
+            ChangeState(gameOverState);
+    }
+
+    private void UpdateTimerDisplay()
+    {
         string time = string.Format("{0:D2}:{1:D2}", timer / 60, timer % 60);
         timerText.text = time;
-        timer--;
     }
 
     public void PauseGame()
     {
-        isPaused = true;
         Time.timeScale = 0f;
     }
 
     public void ResumeGame()
     {
-        isPaused = false;
         Time.timeScale = 1f;
     }
 
@@ -101,6 +107,50 @@ public class GameStateController : MonoBehaviour
 
         ResetInputDevices();
         StartCoroutine(ResetPlayers());
+    }
+
+    public void RespawnPlayersWithPenalty(int penaltySeconds)
+    {
+        if (penaltySeconds < 0)
+        {
+            Debug.LogError("Death-floor time penalty cannot be negative.", this);
+            return;
+        }
+
+        if (currentState != playingState || Time.unscaledTime < nextDeathRespawnTime)
+            return;
+
+        if (startPoint == null || rubberbandController == null || players.Count == 0)
+        {
+            Debug.LogError("Respawning players requires a start point, rubberband controller, and active players.", this);
+            return;
+        }
+
+        nextDeathRespawnTime = Time.unscaledTime + 1f;
+        timer = Mathf.Max(0, timer - penaltySeconds);
+        UpdateTimerDisplay();
+        float offsetAngle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+        Vector3 respawnOffset = new Vector3(Mathf.Cos(offsetAngle), 0f, Mathf.Sin(offsetAngle)) * respawnOffsetRadius;
+        Vector3 respawnOrigin = startPoint.position + respawnOffset;
+        rubberbandController.ResetTether(respawnOrigin);
+
+        for (int i = 0; i < players.Count; i++)
+        {
+            GameObject player = players[i];
+            if (player == null) continue;
+
+            PlayerMovement movement = player.GetComponent<PlayerMovement>();
+            if (movement == null)
+            {
+                Debug.LogError("A tracked player is missing PlayerMovement.", player);
+                continue;
+            }
+
+            movement.RespawnAt(GetPlayerSpawnPosition(i, respawnOrigin), startPoint.rotation);
+        }
+
+        if (timer == 0)
+            ChangeState(gameOverState);
     }
 
     private void ToggleDeveloperMode()
@@ -191,7 +241,12 @@ public class GameStateController : MonoBehaviour
 
     private Vector3 GetPlayerSpawnPosition(int index)
     {
-        return startPoint.position
+        return GetPlayerSpawnPosition(index, startPoint.position);
+    }
+
+    private Vector3 GetPlayerSpawnPosition(int index, Vector3 origin)
+    {
+        return origin
             + 3 * Mathf.Sin(index * Mathf.PI / 2) * Vector3.right
             + 3 * Mathf.Cos(index * Mathf.PI / 2) * Vector3.forward;
     }
@@ -200,6 +255,7 @@ public class GameStateController : MonoBehaviour
     {
         CancelInvoke(nameof(UpdateTimer));
         timer = 450;
+        UpdateTimerDisplay();
     }
 
     private void ResetInputDevices()
@@ -207,7 +263,7 @@ public class GameStateController : MonoBehaviour
         inputDevices.Clear();
         foreach (var device in InputSystem.devices)
         {
-            if(device is Gamepad || device is ArduinoControlDevice)
+            if (device is Gamepad || device is ArduinoDevice)
             {
                 inputDevices.Add(device);
             }
