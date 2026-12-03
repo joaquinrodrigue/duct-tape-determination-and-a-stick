@@ -12,9 +12,13 @@ public class RubberbandController : MonoBehaviour
     [SerializeField] private float springRestLength = 1.5f;
 
     [Header("Impact Settings")]
-    [SerializeField, Range(0f, 1f)] private float supportingKnockbackScale = 0.75f;
-    [SerializeField, Range(0f, 1f)] private float minimumSupportingKnockbackScale = 0.3f;
-    [SerializeField] private float knockbackFalloffDistance = 10f;
+    [SerializeField, Range(0f, 1f)] private float maximumSupportingPullScale = 0.75f;
+    [SerializeField, Range(0f, 1f)] private float minimumSupportingPullScale = 0.3f;
+    [SerializeField, Min(0f)] private float supportingPullAcceleration = 2.5f;
+    [SerializeField, Range(0.1f, 5f)] private float supportingPullCurveExponent = 3f;
+    [SerializeField, Min(0f)] private float supportingNudgeDistance = 3f;
+    [SerializeField, Min(0f)] private float supportingRagdollDistance = 6f;
+    [SerializeField, Min(0f)] private float supportingImpactCheckDuration = 2f;
     [SerializeField] private float supportingRagdollGroundWait = 0.25f;
 
     [Header("Tether Snap Settings")]
@@ -27,6 +31,7 @@ public class RubberbandController : MonoBehaviour
     private List<Rigidbody> playerRbs = new();
     public List<PlayerMovement> playerMovementScripts = new();
     private bool snapReady = true;
+    private bool impactSnapRequested;
 
     private void FixedUpdate()
     {
@@ -56,7 +61,12 @@ public class RubberbandController : MonoBehaviour
         if (!snapReady && stretchedWeightPercentage < snapWeightPercentage * 0.5f)
             snapReady = true;
 
-        if (snapReady && stretchedWeightPercentage >= snapWeightPercentage && stretchedMass > 0f)
+        if (impactSnapRequested)
+        {
+            impactSnapRequested = false;
+            SnapPlayersToCenter(center);
+        }
+        else if (snapReady && stretchedWeightPercentage >= snapWeightPercentage && stretchedMass > 0f)
             SnapPlayersToCenter(center);
         else
             transform.position = Vector3.MoveTowards(
@@ -111,8 +121,10 @@ public class RubberbandController : MonoBehaviour
 
     public void ResetTether(Vector3 position)
     {
+        StopAllCoroutines();
         transform.position = position;
         snapReady = true;
+        impactSnapRequested = false;
     }
 
     public void AddPlayer(Rigidbody playerRb)
@@ -147,26 +159,94 @@ public class RubberbandController : MonoBehaviour
     {
         if (hitPlayer == null || impactImpulse.sqrMagnitude < 0.001f) return;
 
-        float hitMass = Mathf.Max(hitPlayer.mass, 0.001f);
-        Vector3 knockbackDirection = impactImpulse.normalized;
+        StartCoroutine(ApplySupportingImpactKnockback(hitPlayer));
+    }
+
+    private IEnumerator ApplySupportingImpactKnockback(Rigidbody hitPlayer)
+    {
+        List<Rigidbody> supportingPlayers = new();
         foreach (Rigidbody player in playerRbs)
         {
-            if (player == null || player == hitPlayer || player.isKinematic) continue;
-
-            float distance = Vector3.ProjectOnPlane(player.position - hitPlayer.position, Vector3.up).magnitude;
-            float distanceRatio = Mathf.Clamp01(distance / Mathf.Max(knockbackFalloffDistance, 0.001f));
-            float distanceFalloff = Mathf.Lerp(
-                supportingKnockbackScale,
-                minimumSupportingKnockbackScale,
-                distanceRatio * distanceRatio);
-            float impulseMagnitude = impactImpulse.magnitude * (player.mass / hitMass) * distanceFalloff;
-            Vector3 supportingImpulse = knockbackDirection * impulseMagnitude;
-
-            PlayerMovement playerMovement = player.GetComponent<PlayerMovement>();
-            if (playerMovement != null)
-                playerMovement.ReceiveLinkedKnockback(supportingImpulse, supportingRagdollGroundWait);
-            else
-                player.AddForce(supportingImpulse, ForceMode.Impulse);
+            if (player != null && player != hitPlayer && !player.isKinematic)
+                supportingPlayers.Add(player);
         }
+
+        HashSet<Rigidbody> ragdolledPlayers = new();
+        float ragdollDistance = Mathf.Max(supportingNudgeDistance, supportingRagdollDistance);
+        float pullCheckpointDistance = Mathf.Clamp(supportingNudgeDistance, 0f, ragdollDistance);
+        float hitMass = Mathf.Max(hitPlayer.mass, 0.001f);
+        float remainingCheckDuration = supportingImpactCheckDuration;
+
+        while (hitPlayer != null && remainingCheckDuration >= 0f)
+        {
+            bool waitingForRagdoll = false;
+            bool shouldSnap = false;
+
+            foreach (Rigidbody player in supportingPlayers)
+            {
+                if (player == null || !playerRbs.Contains(player) || player.isKinematic)
+                    continue;
+
+                float distance = Vector3.ProjectOnPlane(player.position - hitPlayer.position, Vector3.up).magnitude;
+                PlayerMovement playerMovement = player.GetComponent<PlayerMovement>();
+
+                if (!ragdolledPlayers.Contains(player) && distance >= ragdollDistance)
+                {
+                    playerMovement?.ReceiveLinkedKnockback(Vector3.zero, supportingRagdollGroundWait);
+                    ragdolledPlayers.Add(player);
+                    shouldSnap = true;
+                }
+                else if (distance > 0.001f)
+                {
+                    Vector3 towardHitPlayer = Vector3.ProjectOnPlane(
+                        hitPlayer.position - player.position,
+                        Vector3.up);
+                    if (towardHitPlayer.sqrMagnitude > 0.001f)
+                    {
+                        float pullScale = GetSupportingPullScale(distance, pullCheckpointDistance, ragdollDistance);
+                        float massRatio = hitMass / Mathf.Max(player.mass, 0.001f);
+                        float acceleration = supportingPullAcceleration * massRatio * pullScale;
+                        player.AddForce(towardHitPlayer.normalized * acceleration, ForceMode.Acceleration);
+                    }
+                }
+
+                if (!ragdolledPlayers.Contains(player))
+                    waitingForRagdoll = true;
+            }
+
+            if (shouldSnap)
+                impactSnapRequested = true;
+
+            if (!waitingForRagdoll)
+                yield break;
+
+            remainingCheckDuration -= Time.fixedDeltaTime;
+            yield return new WaitForFixedUpdate();
+        }
+    }
+
+    private float GetSupportingPullScale(float distance, float checkpointDistance, float ragdollDistance)
+    {
+        float progress = Mathf.InverseLerp(0f, ragdollDistance, distance);
+        if (checkpointDistance <= 0f || checkpointDistance >= ragdollDistance)
+            return maximumSupportingPullScale * GetExponentialPullCurve(progress);
+
+        if (distance <= checkpointDistance)
+        {
+            float checkpointProgress = Mathf.InverseLerp(0f, checkpointDistance, distance);
+            return minimumSupportingPullScale * GetExponentialPullCurve(checkpointProgress);
+        }
+
+        float finalProgress = Mathf.InverseLerp(checkpointDistance, ragdollDistance, distance);
+        return Mathf.Lerp(
+            minimumSupportingPullScale,
+            maximumSupportingPullScale,
+            GetExponentialPullCurve(finalProgress));
+    }
+
+    private float GetExponentialPullCurve(float progress)
+    {
+        float exponent = supportingPullCurveExponent;
+        return (Mathf.Exp(exponent * progress) - 1f) / (Mathf.Exp(exponent) - 1f);
     }
 }

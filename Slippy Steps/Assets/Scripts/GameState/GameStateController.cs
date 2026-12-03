@@ -13,6 +13,7 @@ public class GameStateController : MonoBehaviour
 {
     [SerializeField] private int timer;
     [SerializeField] private TextMeshProUGUI timerText;
+    [SerializeField] private List<TextMeshProUGUI> additionalTimerTexts = new();
     [SerializeField] private RubberbandController rubberbandController;
     [SerializeField] private Transform startPoint;
     [SerializeField, Min(0f)] private float respawnOffsetRadius = 2f;
@@ -83,7 +84,14 @@ public class GameStateController : MonoBehaviour
     private void UpdateTimerDisplay()
     {
         string time = string.Format("{0:D2}:{1:D2}", timer / 60, timer % 60);
-        timerText.text = time;
+        if (timerText != null)
+            timerText.text = time;
+
+        foreach (TextMeshProUGUI additionalTimerText in additionalTimerTexts)
+        {
+            if (additionalTimerText != null)
+                additionalTimerText.text = time;
+        }
     }
 
     public void PauseGame()
