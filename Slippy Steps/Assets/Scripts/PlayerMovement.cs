@@ -32,7 +32,12 @@ public class PlayerMovement : MonoBehaviour
     [Header("Layer Masks")]
     [SerializeField] private LayerMask groundLayer;
 
+    [Header("Animator")]
     [SerializeField] private Animator animator;
+
+    [Header("Particle Systems")]
+    [SerializeField] private ParticleSystem flightTrail;    
+
 
     private Vector2 moveInput;
     private InputDevice inputDevice;
@@ -154,11 +159,21 @@ public class PlayerMovement : MonoBehaviour
         if (developerKeyboardControl)
             ReadDeveloperKeyboardInput();
 
-        if(IsRagdolled && GroundCheck() && !isWakingUp)
+        if (IsRagdolled && GroundCheck() && !isWakingUp)
         {
             Debug.Log("Ragdoll detected and grounded, starting wakeup sequence");
-            if(wakeupCoroutine == null)
+            if (wakeupCoroutine == null)
                 wakeupCoroutine = StartCoroutine(RagdollWakeup());
+        }
+        if (IsRagdolled && !GroundCheck())
+        {
+            Debug.Log("Flight Trail Activated");
+            flightTrail.Play();
+        }
+        if (!IsRagdolled || GroundCheck())
+        {
+            Debug.Log("Stopping flight trail");
+            flightTrail.Stop();
         }
     }
 
