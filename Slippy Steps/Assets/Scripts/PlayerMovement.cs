@@ -32,7 +32,12 @@ public class PlayerMovement : MonoBehaviour
     [Header("Layer Masks")]
     [SerializeField] private LayerMask groundLayer;
 
+    [Header("Animator")]
     [SerializeField] private Animator animator;
+
+    [Header("Particle Systems")]
+    [SerializeField] private ParticleSystem flightTrail;    
+
 
     private Vector2 moveInput;
     private InputDevice inputDevice;
@@ -45,7 +50,9 @@ public class PlayerMovement : MonoBehaviour
     private CapsuleCollider capsuleCollider;
     private float capsuleHalfHeight;
     private float originalMass;
+    private RigidbodyConstraints originalConstraints;
     private float ragdollStartTime;
+    private float activeRagdollGroundWait;
     private Coroutine wakeupCoroutine;
 
     public InputDevice InputDevice { get => inputDevice; set => inputDevice = value; }
@@ -60,6 +67,7 @@ public class PlayerMovement : MonoBehaviour
         if(rb == null) 
             rb = GetComponent<Rigidbody>();
         originalMass = rb.mass;
+        originalConstraints = rb.constraints;
         capsuleCollider = GetComponent<CapsuleCollider>();
         capsuleHalfHeight = capsuleCollider.height * 0.5f * transform.localScale.y;
     }
@@ -151,11 +159,21 @@ public class PlayerMovement : MonoBehaviour
         if (developerKeyboardControl)
             ReadDeveloperKeyboardInput();
 
-        if(IsRagdolled && GroundCheck() && !isWakingUp)
+        if (IsRagdolled && GroundCheck() && !isWakingUp)
         {
             Debug.Log("Ragdoll detected and grounded, starting wakeup sequence");
-            if(wakeupCoroutine == null)
+            if (wakeupCoroutine == null)
                 wakeupCoroutine = StartCoroutine(RagdollWakeup());
+        }
+        if (IsRagdolled && !GroundCheck())
+        {
+            Debug.Log("Flight Trail Activated");
+            flightTrail.Play();
+        }
+        if (!IsRagdolled || GroundCheck())
+        {
+            Debug.Log("Stopping flight trail");
+            flightTrail.Stop();
         }
     }
 
@@ -203,7 +221,7 @@ public class PlayerMovement : MonoBehaviour
         
     }
 
-    public void TriggerRagdoll(Vector3? customSpinAxis = null)
+    public void TriggerRagdoll(Vector3? customSpinAxis = null, float? ragdollGroundWaitOverride = null)
     {
         if(wakeupCoroutine != null)
         {
@@ -215,6 +233,7 @@ public class PlayerMovement : MonoBehaviour
         IsRagdolled = true;
         JumpPressed = false;
         ragdollStartTime = Time.time;
+        activeRagdollGroundWait = Mathf.Max(0f, ragdollGroundWaitOverride ?? ragdollGroundWait);
 
         rb.constraints = RigidbodyConstraints.None;
 
@@ -240,12 +259,50 @@ public class PlayerMovement : MonoBehaviour
 
     public void ReceiveEnemyHit(Vector3 knockbackImpulse, float massMultiplier)
     {
+        ReceiveKnockback(knockbackImpulse, massMultiplier, null);
+        rubberbandController?.ApplyImpactKnockback(rb, knockbackImpulse);
+    }
+
+    public void ReceiveLinkedKnockback(Vector3 knockbackImpulse, float ragdollGroundWaitOverride)
+    {
+        ReceiveKnockback(knockbackImpulse, 1f, ragdollGroundWaitOverride);
+    }
+
+    public void RespawnAt(Vector3 position, Quaternion rotation)
+    {
+        if (wakeupCoroutine != null)
+            StopCoroutine(wakeupCoroutine);
+
+        wakeupCoroutine = null;
+        IsRagdolled = false;
+        isWakingUp = false;
+        JumpHeld = false;
+        JumpPressed = false;
+        moveInput = Vector2.zero;
+
+        rb.mass = originalMass;
+        rb.constraints = originalConstraints;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.position = position;
+        rb.rotation = rotation;
+
+        if (animator != null)
+        {
+            animator.ResetTrigger("Jump");
+            animator.SetFloat("Speed", 0f);
+        }
+    }
+
+    private void ReceiveKnockback(Vector3 knockbackImpulse, float massMultiplier, float? ragdollGroundWaitOverride)
+    {
         if (!IsRagdolled || isWakingUp)
-            TriggerRagdoll();
+            TriggerRagdoll(ragdollGroundWaitOverride: ragdollGroundWaitOverride);
+        else if (ragdollGroundWaitOverride.HasValue)
+            activeRagdollGroundWait = Mathf.Max(0f, ragdollGroundWaitOverride.Value);
 
         rb.mass = Mathf.Max(rb.mass, originalMass * Mathf.Max(1f, massMultiplier));
         rb.AddForce(knockbackImpulse, ForceMode.Impulse);
-        rubberbandController?.ApplyImpactDrag(rb, knockbackImpulse);
     }
 
     public bool GetJumpPressed()
@@ -270,7 +327,7 @@ public class PlayerMovement : MonoBehaviour
         isWakingUp = true;
 
         float waitEllapsed = 0f;
-        while(waitEllapsed < ragdollGroundWait)
+        while(waitEllapsed < activeRagdollGroundWait)
         {
             if(!GroundCheck())
             {
@@ -315,5 +372,6 @@ public class PlayerMovement : MonoBehaviour
         IsRagdolled = false;
         isWakingUp = false;
         JumpPressed = false;
+        rb.mass = originalMass;
     }
 }
