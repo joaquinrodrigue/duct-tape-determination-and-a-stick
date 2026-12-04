@@ -42,28 +42,21 @@ public class ArduinoReceiver
                 // start port
                 port = new(open, 19200);
                 port.Open();
-                port.ReadTimeout = 10;
+                port.ReadTimeout = 100; // temporary pairing timeout
                 if (debugEnabled) Debug.Log("Opened port " + open);
 
-                if (port.BytesToRead > 0)
-                {
-                    // pair it up
-                    string all = port.ReadExisting();
-                    string[] ids = all.Split('\n');
-                    ID1 = ids[0];
-                    ID2 = ids[1];
-                    if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
+                // pair it up
+                string first = port.ReadLine();
+                string second = port.ReadLine();
+                ID1 = first;
+                ID2 = second;
+                if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
 
-                    // tell the arduino to start schmovin
-                    port.WriteLine(ID1.ToString());
-                    port.WriteLine(ID2.ToString());
-                }
-                else
-                {
-                    if (debugEnabled) Debug.Log("No IDs on this port");
-                    Close();
-                    continue;
-                }
+                // tell the arduino to start schmovin
+                port.WriteLine(ID1.ToString());
+                port.WriteLine(ID2.ToString());
+                port.ReadTimeout = 10;
+
                 if (debugEnabled) Debug.Log("Successfully opened controller on port " + open);
                 Active = true;
                 break;
