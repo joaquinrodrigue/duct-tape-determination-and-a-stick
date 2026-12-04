@@ -1,7 +1,6 @@
 using System;
-using System.IO.Ports;
+using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -15,12 +14,12 @@ using UnityEngine.InputSystem.Utilities;
 
 // my magnum opus of Unity spaghetti
 /// <summary>
-/// Arduino's left side memory structure layout
+/// Arduino's  memory structure layout
 /// </summary>
 [StructLayout(LayoutKind.Explicit, Size = 5)]
-public struct ArduinoSideAState : IInputStateTypeInfo
+public struct ArduinoInputState : IInputStateTypeInfo
 {
-    public FourCC format { get => new('A', 'R', 'D', '1'); }
+    public FourCC format { get => new('A', 'R', 'D', 'O'); }
 
     [InputControl(name = "xAxis", layout = "Axis")]
     [FieldOffset(0)]
@@ -35,47 +34,21 @@ public struct ArduinoSideAState : IInputStateTypeInfo
     public byte button;
 }
 
-/// <summary>
-/// Arduino's right side memory structure layout
-/// </summary>
-[StructLayout(LayoutKind.Explicit, Size = 5)]
-public struct ArduinoSideBState : IInputStateTypeInfo
-{
-    public FourCC format { get => new('A', 'R', 'D', '2'); }
-
-    [InputControl(name = "xAxis", layout = "Axis")]
-    [FieldOffset(0)]
-    public short xAxis;
-
-    [InputControl(name = "yAxis", layout = "Axis")]
-    [FieldOffset(2)]
-    public short yAxis;
-
-    [InputControl(name = "button", layout = "Button", bit = 0)]
-    [FieldOffset(4)]
-    public byte button;
-}
-
-[InputControlLayout(stateType = typeof(ArduinoSideAState))]
-public class ArduinoSideADevice : InputDevice 
+// todo: just move update to here?
+[InputControlLayout(stateType = typeof(ArduinoInputState))]
+public class ArduinoDevice : InputDevice 
 {
     public AxisControl xAxis { get; private set; }
     public AxisControl yAxis { get; private set; }
     public ButtonControl button { get; private set; }
 
-    
-
-    private void Initialize()
+    protected override void FinishSetup()
     {
-
+        base.FinishSetup();
+        xAxis = GetChildControl<AxisControl>("xAxis");
+        yAxis = GetChildControl<AxisControl>("yAxis");
+        button = GetChildControl<ButtonControl>("button");
     }
-}
-[InputControlLayout(stateType = typeof(ArduinoSideBState))]
-public class ArduinoSideBDevice : InputDevice 
-{
-    public AxisControl xAxis { get; private set; }
-    public AxisControl yAxis { get; private set; }
-    public ButtonControl button { get; private set; }
 }
 
 /// <summary>
@@ -83,18 +56,17 @@ public class ArduinoSideBDevice : InputDevice
 /// </summary>
 public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
 {
-    private static readonly bool debugEnabled = true;
+    private static readonly bool debugEnabled = false;
 
     // devices
-    private ArduinoSideADevice leftController;
-    private ArduinoSideBDevice rightController;
+    private ArduinoDevice leftController;
+    private ArduinoDevice rightController;
 
     // arduino config
     private ArduinoReceiver api;
 
     // unity config
-    private readonly static string InterfaceLeftName = "ArduinoSideADevice";
-    private readonly static string InterfaceRightName = "ArduinoSideBDevice";
+    private readonly static string InterfaceName = "ArduinoDevice";
     private readonly static string ProductName = "ArduinoInputDevice";
 
     /// <summary>
@@ -108,10 +80,11 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
     public void Initialize() 
     { 
 #if UNITY_EDITOR || UNITY_STANDALONE
-        // we still run through the receiver object 
+        // we still run through the receiver object
         try
         {
             if (api == null) api = new ArduinoReceiver();
+            if (!api.Active) return; // makes sure we don't continue if it failed
         }
         catch
         {
@@ -120,38 +93,33 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
         }
 
         if (debugEnabled) Debug.Log("Registering layouts...");
-        // register the two layouts
-        InputSystem.RegisterLayout<ArduinoSideADevice>(
+        // register the layouts
+        InputSystem.RegisterLayout<ArduinoDevice>(
             matches: new InputDeviceMatcher()
-                .WithInterface(InterfaceLeftName)
-                .WithProduct(ProductName)
-        );
-        InputSystem.RegisterLayout<ArduinoSideBDevice>(
-            matches: new InputDeviceMatcher()
-                .WithInterface(InterfaceRightName)
+                .WithInterface(InterfaceName)
                 .WithProduct(ProductName)
         );
 
         // make sure we arent duping the controller + create
         bool exists = InputSystem.devices.Any(d =>
-            (d.description.interfaceName.Equals(InterfaceLeftName)
+            (d.description.interfaceName.Equals(InterfaceName)
             && d.description.serial.Equals(api.ID1))
-            || (d.description.interfaceName.Equals(InterfaceRightName)
+            || (d.description.interfaceName.Equals(InterfaceName)
             && d.description.serial.Equals(api.ID2)));
         if (!exists)
         {
             if (debugEnabled) Debug.Log("Building controllers...");
             leftController = InputSystem.AddDevice(new InputDeviceDescription {
-                interfaceName = InterfaceLeftName,
+                interfaceName = InterfaceName,
                 product = ProductName,
                 serial = api.ID1
-            }) as ArduinoSideADevice;
-            leftController = InputSystem.AddDevice(new InputDeviceDescription
+            }) as ArduinoDevice;
+            rightController = InputSystem.AddDevice(new InputDeviceDescription
             {
-                interfaceName = InterfaceRightName,
+                interfaceName = InterfaceName,
                 product = ProductName,
                 serial = api.ID2
-            }) as ArduinoSideADevice;
+            }) as ArduinoDevice;
         }
 
         // make sure input system calls the callback
@@ -165,11 +133,12 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
     /// </summary>
     public void OnUpdate()
     {
+        if (!api.Active) return;
         if (debugEnabled) Debug.Log("poll event");
         try
         {
-            ArduinoSideAState stateA = new();
-            ArduinoSideBState stateB = new();
+            ArduinoInputState stateA = new();
+            ArduinoInputState stateB = new();
 
             api.PollInput();
             stateA.xAxis = api.XMovement1;
@@ -178,9 +147,21 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
             stateB.yAxis = api.YMovement2;
             stateA.button = (byte)(api.JumpHeld1 ? 1 : 0);
             stateB.button = (byte)(api.JumpHeld2 ? 1 : 0);
+            if (debugEnabled)
+            {
+                Debug.Log(stateA);
+                Debug.Log(stateB);
+                Debug.Log(leftController);
+                Debug.Log(rightController);
+            }
 
             InputSystem.QueueStateEvent(leftController, stateA);
             InputSystem.QueueStateEvent(rightController, stateB);
+        }
+        catch (IOException)
+        {
+            Debug.Log($"IOException caught, cancelling controller");
+            Dispose();
         }
         catch (Exception e)
         {
@@ -193,6 +174,8 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
     /// </summary>
     public void Dispose()
     {
+        InputSystem.onBeforeUpdate -= OnUpdate;
+        if (!api.Active) return;
         InputSystem.RemoveDevice(leftController);
         InputSystem.RemoveDevice(rightController);
         api.Close();
@@ -209,6 +192,8 @@ public static class ControllerLoader
 {
     private static ArduinoControlDevice one;
     private static ArduinoControlDevice two;
+    private static bool listeningForDeviceChanges;
+    private static bool initialized;
 
     static ControllerLoader()
     {
@@ -218,13 +203,19 @@ public static class ControllerLoader
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     private static void StartItUp()
     {
-        InputSystem.onDeviceChange += RecheckForControllers;
+        BuildControllers();
     }
 
-    private static void RecheckForControllers(InputDevice _, InputDeviceChange change)
+    [MenuItem("Reset Arduino Controllers", menuItem = "Arduino/Reset Arduino Controllers")]
+    static void ResetControllers()
     {
-        // literally going to just make two and hope for the best
-        one = new ArduinoControlDevice();
-        two = new ArduinoControlDevice();
+        if (one != null) one.Dispose();
+        one = null;
+    }
+
+    [MenuItem("Build Arduino Controllers", menuItem = "Arduino/Build Arduino Controllers")]
+    static void BuildControllers()
+    {
+        if (one == null) one = new ArduinoControlDevice();
     }
 }

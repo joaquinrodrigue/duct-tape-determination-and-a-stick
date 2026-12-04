@@ -318,7 +318,7 @@
                 {
                     "name": "",
                     "id": "27f8552e-d069-4e43-b98d-a63698f942d1",
-                    "path": "<ArduinoControlDevice>/button",
+                    "path": "<ArduinoDevice>/button",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -450,7 +450,7 @@
                 {
                     "name": "",
                     "id": "461f3c87-049b-4666-82ba-c134b341da61",
-                    "path": "<ArduinoControlDevice>/xAxis",
+                    "path": "<ArduinoDevice>/xAxis",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -516,7 +516,7 @@
                 {
                     "name": "",
                     "id": "8c662c1d-eec0-4537-ab47-915bb9a57e0c",
-                    "path": "<ArduinoControlDevice>/yAxis",
+                    "path": "<ArduinoDevice>/yAxis",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

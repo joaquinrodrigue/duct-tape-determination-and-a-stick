@@ -17,6 +17,7 @@ public class ArduinoReceiver
     public readonly string ID2;
 
     // controller output
+    public bool Active { get; private set; } = false;
     public short XMovement1 { get; private set; }
     public short YMovement1 { get; private set; }
     public bool JumpHeld1 { get; private set; }
@@ -57,6 +58,15 @@ public class ArduinoReceiver
                     port.WriteLine(ID1.ToString());
                     port.WriteLine(ID2.ToString());
                 }
+                else
+                {
+                    if (debugEnabled) Debug.Log("No IDs on this port");
+                    Close();
+                    continue;
+                }
+                if (debugEnabled) Debug.Log("Successfully opened controller on port " + open);
+                Active = true;
+                break;
             }
             // it failed
             catch (Exception e)
@@ -109,18 +119,10 @@ public class ArduinoReceiver
                 else if (debugEnabled) Debug.Log("uhm. that's... not an arduino. not ***MY*** arduino.");
             }
             // the immense catch block count
-            catch (System.IO.IOException e)
-            {
-                Debug.LogWarning($"IOException: {e}");
-            }
             catch (TimeoutException)
             {
                 if (debugEnabled) Debug.Log("No new data");
                 // this case can do nothing cause the input values shouldnt change regardless
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"Exception caught: {e}");
             }
         }
     }
