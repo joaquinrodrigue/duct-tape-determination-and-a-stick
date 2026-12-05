@@ -80,6 +80,15 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
     public void Initialize() 
     { 
 #if UNITY_EDITOR || UNITY_STANDALONE
+
+        if (debugEnabled) Debug.Log("Registering layouts...");
+        // register the layouts
+        InputSystem.RegisterLayout<ArduinoDevice>(
+            matches: new InputDeviceMatcher()
+                .WithInterface(InterfaceName)
+                .WithProduct(ProductName)
+        );
+
         // we still run through the receiver object
         try
         {
@@ -91,14 +100,6 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
             if (debugEnabled) Debug.Log("Attempted to build an Arduino controller; no controller found");
             return;
         }
-
-        if (debugEnabled) Debug.Log("Registering layouts...");
-        // register the layouts
-        InputSystem.RegisterLayout<ArduinoDevice>(
-            matches: new InputDeviceMatcher()
-                .WithInterface(InterfaceName)
-                .WithProduct(ProductName)
-        );
 
         // make sure we arent duping the controller + create
         bool exists = InputSystem.devices.Any(d =>
