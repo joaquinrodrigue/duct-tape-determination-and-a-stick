@@ -94,12 +94,9 @@ public class PlayerMovement : MonoBehaviour
 
     void OnEnable()
     {
-        if (xActionRuntime != null)
-        {
-            xActionRuntime.Enable();
-            yActionRuntime.Enable();
-            jumpActionRuntime.Enable();
-        }
+        xActionRuntime?.Enable();
+        yActionRuntime?.Enable();
+        jumpActionRuntime?.Enable();
     }
     
     void OnDisable()
@@ -112,8 +109,7 @@ public class PlayerMovement : MonoBehaviour
     public void EnableDeveloperKeyboardControl()
     {
         developerKeyboardControl = true;
-        if (playerInput != null)
-            playerInput.enabled = false;
+        if (playerInput != null) playerInput.enabled = false;
     }
 
     public void SetRubberbandController(RubberbandController controller)
