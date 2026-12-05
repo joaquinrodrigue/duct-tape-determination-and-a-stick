@@ -294,7 +294,7 @@ public class GameStateController : MonoBehaviour
     private bool ValidJoin(InputAction.CallbackContext context)
     {
         //state blocking
-        if(developerMode || isPaused || players.Count >= maxPlayers || context.control == null) return false;
+        if(developerMode || players.Count >= maxPlayers || context.control == null) return false;
         
         //find device and scheme
         InputDevice device = context.control.device;
