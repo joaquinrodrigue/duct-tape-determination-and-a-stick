@@ -7,7 +7,7 @@ using System.IO.Ports;
 /// </summary>
 public class ArduinoReceiver 
 {
-    private static readonly bool debugEnabled = true;
+    private static readonly bool debugEnabled = false;
 
     // config data
     private readonly int center = 512;
@@ -42,12 +42,13 @@ public class ArduinoReceiver
                 // start port
                 port = new(open, 19200);
                 port.Open();
-                port.ReadTimeout = 100; // temporary pairing timeout
+                port.ReadTimeout = 1000; // temporary pairing timeout
                 if (debugEnabled) Debug.Log("Opened port " + open);
 
                 // pair it up
-                string first = port.ReadLine();
-                string second = port.ReadLine();
+                string dummy = port.ReadTo("\n"); // dummy read to clear an unfinished row
+                string first = port.ReadTo("\n");
+                string second = port.ReadTo("\n");
                 ID1 = first;
                 ID2 = second;
                 if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");

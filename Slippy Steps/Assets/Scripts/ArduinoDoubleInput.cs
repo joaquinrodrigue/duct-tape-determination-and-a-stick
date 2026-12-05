@@ -38,6 +38,8 @@ public struct ArduinoInputState : IInputStateTypeInfo
 [InputControlLayout(stateType = typeof(ArduinoInputState))]
 public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 {
+    private readonly static bool debugEnabled = false;
+
     public AxisControl xAxis { get; private set; }
     public AxisControl yAxis { get; private set; }
     public ButtonControl button { get; private set; }
@@ -55,7 +57,11 @@ public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 
     public void OnUpdate()
     {
-        if (API == null) return;
+        if (API == null)
+        {
+            if (debugEnabled) Debug.Log("No API given to controller!");
+            return;
+        }
         if (!API.Active) return;
 
         try
@@ -67,9 +73,9 @@ public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
             state.button = (byte)((Flip ? API.JumpHeld1 : API.JumpHeld2) ? 1 : 0);
             InputSystem.QueueStateEvent(this, state);
         }
-        catch
+        catch (Exception e)
         {
-            Debug.Log($"Error happened, check controller!");
+            Debug.LogWarning($"Error {e} happened, check controller!");
         }
     }
 }
@@ -146,7 +152,10 @@ public class ArduinoControlDevice : IDisposable
         }
 
         // small config
+        Debug.Log(leftController.API);
+        Debug.Log(api);
         leftController.API = api;
+        Debug.Log(leftController.API);
         leftController.Flip = false;
         rightController.API = api;
         rightController.Flip = true;
