@@ -50,7 +50,7 @@
                     "name": "Jump",
                     "type": "Button",
                     "id": "f1ba0d36-48eb-4cd5-b651-1c94a6531f70",
-                    "expectedControlType": "Button",
+                    "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false,
@@ -321,7 +321,18 @@
                     "path": "<ArduinoDevice>/button",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Arduino",
+                    "action": "Jump",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "2e9f6a34-5ab1-4b14-b1ff-7bca7bbc31ce",
+                    "path": "<Joystick>/trigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": ";Joystick",
                     "action": "Jump",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -398,7 +409,7 @@
                     "path": "<Gamepad>/leftStick/x",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Gamepad",
                     "action": "XAxis",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -409,7 +420,7 @@
                     "path": "<Joystick>/stick/x",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Joystick",
                     "action": "XAxis",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -431,7 +442,7 @@
                     "path": "<Keyboard>/a",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Keyboard&Mouse",
                     "action": "XAxis",
                     "isComposite": false,
                     "isPartOfComposite": true
@@ -442,7 +453,7 @@
                     "path": "<Keyboard>/d",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Keyboard&Mouse",
                     "action": "XAxis",
                     "isComposite": false,
                     "isPartOfComposite": true
@@ -453,7 +464,7 @@
                     "path": "<ArduinoDevice>/xAxis",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Arduino",
                     "action": "XAxis",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -464,7 +475,7 @@
                     "path": "<Gamepad>/leftStick/y",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Gamepad",
                     "action": "YAxis",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -475,7 +486,7 @@
                     "path": "<Joystick>/stick/y",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Joystick",
                     "action": "YAxis",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -497,7 +508,7 @@
                     "path": "<Keyboard>/s",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Keyboard&Mouse",
                     "action": "YAxis",
                     "isComposite": false,
                     "isPartOfComposite": true
@@ -508,7 +519,7 @@
                     "path": "<Keyboard>/w",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Keyboard&Mouse",
                     "action": "YAxis",
                     "isComposite": false,
                     "isPartOfComposite": true
@@ -519,7 +530,7 @@
                     "path": "<ArduinoDevice>/yAxis",
                     "interactions": "",
                     "processors": "",
-                    "groups": "",
+                    "groups": ";Arduino",
                     "action": "YAxis",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -1131,6 +1142,17 @@
             "devices": [
                 {
                     "devicePath": "<XRController>",
+                    "isOptional": false,
+                    "isOR": false
+                }
+            ]
+        },
+        {
+            "name": "Arduino",
+            "bindingGroup": "Arduino",
+            "devices": [
+                {
+                    "devicePath": "<ArduinoDevice>",
                     "isOptional": false,
                     "isOR": false
                 }

@@ -19,18 +19,26 @@ public class GameStateController : MonoBehaviour
     [SerializeField, Min(0f)] private float respawnOffsetRadius = 2f;
     [SerializeField] private GameObject playerPrefab;
     [SerializeField] private InputActionAsset inputActionAsset;
+    [SerializeField] private int maxPlayers = 4;
+    [SerializeField] private float steamDuplicateWindow = 0.05f;
 
     private const int DeveloperPlayerCount = 4;
     private bool developerMode;
     private List<GameObject> players = new();
-    private List<InputDevice> inputDevices = new();
+    private readonly HashSet<InputDevice> joinedPlayers = new();
+    private readonly HashSet<InputDevice> suppressedControllers = new();
+    private float lastJoinedTime = 0;
+    private InputDevice lastJoinedDevice = null;
     private Coroutine developerSpawnRoutine;
-    private float nextDeathRespawnTime;
+    private readonly HashSet<string> allowedSchemes = new() { "Arduino", "Gamepad", "Joystick" };
+    private readonly HashSet<string> steamInterfaceNames = new() { "XInput", "HID" };
 
     public InputActionReference pauseAction;
     public InputActionReference restartAction;
+    public InputActionReference joinAction;
     public InputAction pauseActionRuntime;
     public InputAction restartActionRuntime;
+    public InputAction joinActionRuntime;
 
     public StartState startState;
     public PausedState pausedState;
@@ -49,11 +57,6 @@ public class GameStateController : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        pauseActionRuntime = inputActionAsset.FindAction(pauseAction.action.name);
-        restartActionRuntime = inputActionAsset.FindAction(restartAction.action.name);
-        pauseActionRuntime.Enable();
-        restartActionRuntime.Enable();
-
         startState = GetComponent<StartState>();
         pausedState = GetComponent<PausedState>();
         playingState = GetComponent<PlayingState>();
@@ -113,54 +116,40 @@ public class GameStateController : MonoBehaviour
             return;
         }
 
-        ResetInputDevices();
         StartCoroutine(ResetPlayers());
     }
 
-    public void RespawnPlayersWithPenalty(int penaltySeconds)
+    private Vector3 GetPlayerSpawnPosition(int index)
     {
-        if (penaltySeconds < 0)
-        {
-            Debug.LogError("Death-floor time penalty cannot be negative.", this);
-            return;
-        }
-
-        if (currentState != playingState || Time.unscaledTime < nextDeathRespawnTime)
-            return;
-
-        if (startPoint == null || rubberbandController == null || players.Count == 0)
-        {
-            Debug.LogError("Respawning players requires a start point, rubberband controller, and active players.", this);
-            return;
-        }
-
-        nextDeathRespawnTime = Time.unscaledTime + 1f;
-        timer = Mathf.Max(0, timer - penaltySeconds);
-        UpdateTimerDisplay();
-        float offsetAngle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
-        Vector3 respawnOffset = new Vector3(Mathf.Cos(offsetAngle), 0f, Mathf.Sin(offsetAngle)) * respawnOffsetRadius;
-        Vector3 respawnOrigin = startPoint.position + respawnOffset;
-        rubberbandController.ResetTether(respawnOrigin);
-
-        for (int i = 0; i < players.Count; i++)
-        {
-            GameObject player = players[i];
-            if (player == null) continue;
-
-            PlayerMovement movement = player.GetComponent<PlayerMovement>();
-            if (movement == null)
-            {
-                Debug.LogError("A tracked player is missing PlayerMovement.", player);
-                continue;
-            }
-
-            movement.RespawnAt(GetPlayerSpawnPosition(i, respawnOrigin), startPoint.rotation);
-        }
-
-        if (timer == 0)
-            ChangeState(gameOverState);
+        return startPoint.position
+            + 3 * Mathf.Sin(index * Mathf.PI / 2) * Vector3.right
+            + 3 * Mathf.Cos(index * Mathf.PI / 2) * Vector3.forward;
+    }
+    
+    private void ResetTimer()
+    {
+        CancelInvoke(nameof(UpdateTimer));
+        timer = 450;
     }
 
+    private IEnumerator ResetPlayers()
+    {
+        ClearPlayers();
+        yield return null;
+        if (developerMode) yield break;
+
+        rubberbandController.transform.position = startPoint.position;
+        foreach(InputDevice device in joinedPlayers)
+        {
+            PlayerInput playerInput = PlayerInput.Instantiate(playerPrefab, pairWithDevice: device);
+            players.Add(playerInput.gameObject);
+            players[^1].transform.position = GetPlayerSpawnPosition(players.Count - 1);
+            rubberbandController.AddPlayer(players[^1].GetComponent<Rigidbody>());
+        }
+    }
+
+
+    //dev mode i guess
     private void ToggleDeveloperMode()
     {
         developerMode = !developerMode;
@@ -169,7 +158,6 @@ public class GameStateController : MonoBehaviour
 
         if (!developerMode)
         {
-            ResetInputDevices();
             StartCoroutine(ResetPlayers());
         }
 
@@ -188,6 +176,22 @@ public class GameStateController : MonoBehaviour
         }
 
         developerSpawnRoutine = StartCoroutine(SpawnDeveloperPlayersRoutine());
+    }
+
+    private void ClearPlayers()
+    {
+        foreach (GameObject player in players)
+        {
+            if (player == null) continue;
+
+            Rigidbody playerRigidbody = player.GetComponent<Rigidbody>();
+            if (rubberbandController != null && playerRigidbody != null)
+                rubberbandController.RemovePlayer(playerRigidbody);
+
+            Destroy(player);
+        }
+
+        players.Clear();
     }
 
     private IEnumerator SpawnDeveloperPlayersRoutine()
@@ -231,66 +235,91 @@ public class GameStateController : MonoBehaviour
         developerSpawnRoutine = null;
     }
 
-    private void ClearPlayers()
+
+    //input controll
+    private void OnEnable()
     {
-        foreach (GameObject player in players)
-        {
-            if (player == null) continue;
+        pauseActionRuntime = inputActionAsset.FindAction(pauseAction.action.name);
+        restartActionRuntime = inputActionAsset.FindAction(restartAction.action.name);
+        joinActionRuntime = inputActionAsset.FindAction(joinAction.action.name);
 
-            Rigidbody playerRigidbody = player.GetComponent<Rigidbody>();
-            if (rubberbandController != null && playerRigidbody != null)
-                rubberbandController.RemovePlayer(playerRigidbody);
-
-            Destroy(player);
-        }
-
-        players.Clear();
+        pauseActionRuntime.performed += OnPausePerformed;
+        pauseActionRuntime.Enable();
+        restartActionRuntime.performed += OnRestartPerformed;
+        restartActionRuntime.Enable();
+        joinActionRuntime.performed += OnJoinPerformed;
+        joinActionRuntime.Enable();
     }
 
-    private Vector3 GetPlayerSpawnPosition(int index)
+    private void OnDisable()
     {
-        return GetPlayerSpawnPosition(index, startPoint.position);
+        pauseActionRuntime = inputActionAsset.FindAction(pauseAction.action.name);
+        restartActionRuntime = inputActionAsset.FindAction(restartAction.action.name);
+        joinActionRuntime = inputActionAsset.FindAction(joinAction.action.name);
+
+        pauseActionRuntime.Disable();
+        restartActionRuntime.Disable();
+        joinActionRuntime.Disable();
+
+        joinActionRuntime.performed -= OnJoinPerformed;
+        pauseActionRuntime.performed -= OnPausePerformed;
+        restartActionRuntime.performed -= OnRestartPerformed;
     }
 
-    private Vector3 GetPlayerSpawnPosition(int index, Vector3 origin)
+    private void OnJoinPerformed(InputAction.CallbackContext context)
     {
-        return origin
-            + 3 * Mathf.Sin(index * Mathf.PI / 2) * Vector3.right
-            + 3 * Mathf.Cos(index * Mathf.PI / 2) * Vector3.forward;
-    }
-    
-    private void ResetTimer()
-    {
-        CancelInvoke(nameof(UpdateTimer));
-        timer = 450;
-        UpdateTimerDisplay();
+        
+        if(!ValidJoin(context)) return;
+
+        InputDevice device = context.control.device;
+
+        TryGetControlScheme(device, out string scheme);
+
+        joinedPlayers.Add(device);
+
     }
 
-    private void ResetInputDevices()
+    private void OnPausePerformed(InputAction.CallbackContext context)
     {
-        inputDevices.Clear();
-        foreach (var device in InputSystem.devices)
-        {
-            if (device is Gamepad || device is ArduinoDevice)
-            {
-                inputDevices.Add(device);
+        Debug.Log("Pause pressed!");
+    }
+
+    private void OnRestartPerformed(InputAction.CallbackContext context)
+    {
+        Debug.Log("Restart pressed!");
+    }
+
+
+    //join system
+    private bool ValidJoin(InputAction.CallbackContext context)
+    {
+        //state blocking
+        if(developerMode || players.Count >= maxPlayers || context.control == null) return false;
+        
+        //find device and scheme
+        InputDevice device = context.control.device;
+        TryGetControlScheme(device, out string scheme);
+        
+        //stop invalid or duplicate controllers
+        if(string.IsNullOrEmpty(scheme) || !allowedSchemes.Contains(scheme)) return false;
+        if(joinedPlayers.Contains(device) || suppressedControllers.Contains(device)) return false;
+        if(lastJoinedDevice != null 
+            && (Time.unscaledDeltaTime - lastJoinedTime) <= steamDuplicateWindow 
+            && steamInterfaceNames.Contains(device.description.interfaceName)
+            && steamInterfaceNames.Contains(lastJoinedDevice.description.interfaceName)
+            && !device.description.interfaceName.Equals(lastJoinedDevice.description.interfaceName)) {
+                Debug.Log("Duplicate Steam controller detected.");
+                suppressedControllers.Add(device);
+                return false;
             }
-        }
+
+        lastJoinedDevice = device;
+        lastJoinedTime = Time.unscaledDeltaTime;
+ 
+        return true;
     }
-
-    private IEnumerator ResetPlayers()
+    private void TryGetControlScheme(InputDevice device, out string scheme)
     {
-        ClearPlayers();
-        yield return null;
-        if (developerMode) yield break;
-
-        rubberbandController.transform.position = startPoint.position;
-        for (int i = 0; i < inputDevices.Count; i++)
-        {
-            PlayerInput playerInput = PlayerInput.Instantiate(playerPrefab, pairWithDevice: inputDevices[i]);
-            players.Add(playerInput.gameObject);
-            players[^1].transform.position = GetPlayerSpawnPosition(i);
-            rubberbandController.AddPlayer(players[^1].GetComponent<Rigidbody>());
-        }
+        throw new NotImplementedException();
     }
 }
