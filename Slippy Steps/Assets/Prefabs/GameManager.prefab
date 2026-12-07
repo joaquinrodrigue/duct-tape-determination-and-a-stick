@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7135158926106049203}
   - component: {fileID: 6059223458440436490}
   - component: {fileID: 1560753540085325495}
+  - component: {fileID: 918273645546372918}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -97,6 +98,7 @@ MonoBehaviour:
   pausedState: {fileID: 7135158926106049203}
   playingState: {fileID: 6059223458440436490}
   gameOverState: {fileID: 1560753540085325495}
+  gameWinState: {fileID: 918273645546372918}
   currentState: {fileID: 0}
 --- !u!114 &4618531351295511876
 MonoBehaviour:
@@ -150,3 +152,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameOverState
   gameStateController: {fileID: 5759460091992244695}
+  objectsToActivate: []
+  restartCooldownSeconds: 2
+--- !u!114 &918273645546372918
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3394333994304059707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8e9041e22c14ce4a802b8afd9c7d624, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::GameWinState
+  gameStateController: {fileID: 5759460091992244695}
+  objectsToActivate: []
+  restartCooldownSeconds: 2
