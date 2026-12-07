@@ -273,10 +273,9 @@ public class GameStateController : MonoBehaviour
 
         InputDevice device = context.control.device;
 
-        TryGetControlScheme(device, out string scheme);
-
         joinedPlayers.Add(device);
 
+        StartCoroutine(ResetPlayers());
     }
 
     private void OnPausePerformed(InputAction.CallbackContext context)
@@ -298,13 +297,13 @@ public class GameStateController : MonoBehaviour
         
         //find device and scheme
         InputDevice device = context.control.device;
-        TryGetControlScheme(device, out string scheme);
+        if(!TryGetControlScheme(context, out string scheme)) return false;
         
         //stop invalid or duplicate controllers
         if(string.IsNullOrEmpty(scheme) || !allowedSchemes.Contains(scheme)) return false;
         if(joinedPlayers.Contains(device) || suppressedControllers.Contains(device)) return false;
         if(lastJoinedDevice != null 
-            && (Time.unscaledDeltaTime - lastJoinedTime) <= steamDuplicateWindow 
+            && (Time.unscaledTime - lastJoinedTime) <= steamDuplicateWindow 
             && steamInterfaceNames.Contains(device.description.interfaceName)
             && steamInterfaceNames.Contains(lastJoinedDevice.description.interfaceName)
             && !device.description.interfaceName.Equals(lastJoinedDevice.description.interfaceName)) {
@@ -314,12 +313,68 @@ public class GameStateController : MonoBehaviour
             }
 
         lastJoinedDevice = device;
-        lastJoinedTime = Time.unscaledDeltaTime;
+        lastJoinedTime = Time.unscaledTime;
  
         return true;
     }
-    private void TryGetControlScheme(InputDevice device, out string scheme)
+
+    private bool TryGetControlScheme(InputAction.CallbackContext context, out string scheme)
     {
-        throw new NotImplementedException();
+        scheme = null;
+        if(context.control == null || inputActionAsset == null) return false;
+
+        InputDevice device = context.control.device;
+        if(device == null) return false;
+
+        foreach(InputControlScheme controlScheme in inputActionAsset.controlSchemes)
+        {
+            if(controlScheme.SupportsDevice(device))
+            {
+                scheme = controlScheme.name?.Trim();
+                if (!string.IsNullOrEmpty(scheme)) return true;
+            }
+        }
+
+        InputAction action = context.action;
+        if(action != null)
+        {
+            foreach(InputBinding binding in action.bindings)
+            {
+                if(string.IsNullOrEmpty(binding.groups) || string.IsNullOrEmpty(binding.path)) continue;
+                if(InputControlPath.Matches(binding.path, context.control))
+                {
+                    string[] groups = binding.groups.Split(';');
+                    foreach(string group in groups)
+                    {
+                        string candidate = group?.Trim();
+                        if (!string.IsNullOrEmpty(candidate)) 
+                        {
+                            scheme = candidate;
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (device is Gamepad)
+        {
+            scheme = "Gamepad";
+            return true;
+        }
+
+        if (device is Joystick)
+        {
+            scheme = "Joystick";
+            return true;
+        }
+
+        if (device.layout == "ArduinoDevice")
+        {
+            scheme = "Arduino";
+            return true;
+        }
+
+    return false;
     }
 }
