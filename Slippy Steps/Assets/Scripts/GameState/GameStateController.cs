@@ -8,6 +8,7 @@ using System.Collections;
 [RequireComponent(typeof(PausedState))]
 [RequireComponent(typeof(PlayingState))]
 [RequireComponent(typeof(GameOverState))]
+[RequireComponent(typeof(GameWinState))]
 public class GameStateController : MonoBehaviour
 {
     [SerializeField] private int timer;
@@ -44,6 +45,7 @@ public class GameStateController : MonoBehaviour
     public PausedState pausedState;
     public PlayingState playingState;
     public GameOverState gameOverState;
+    public GameWinState gameWinState;
     public GameState currentState;
 
     public void ChangeState(GameState newState)
@@ -61,6 +63,7 @@ public class GameStateController : MonoBehaviour
         pausedState = GetComponent<PausedState>();
         playingState = GetComponent<PlayingState>();
         gameOverState = GetComponent<GameOverState>();
+        gameWinState = GetComponent<GameWinState>();
         ChangeState(startState);
     }
 
@@ -105,6 +108,20 @@ public class GameStateController : MonoBehaviour
     public void ResumeGame()
     {
         Time.timeScale = 1f;
+    }
+
+    public bool AnyPlayerJumpHeld()
+    {
+        foreach (GameObject player in players)
+        {
+            if (player == null) continue;
+
+            PlayerMovement movement = player.GetComponent<PlayerMovement>();
+            if (movement != null && movement.JumpHeld)
+                return true;
+        }
+
+        return false;
     }
 
     public void ResetGame()
