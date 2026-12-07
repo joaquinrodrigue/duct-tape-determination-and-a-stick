@@ -34,6 +34,6 @@ public class RespawnWithPenalty : MonoBehaviour
         }
 
         nextRespawnTime = Time.unscaledTime + 1f;
-        //gameStateController.RespawnPlayersWithPenalty(timePenaltySeconds);
+        gameStateController.RespawnPlayersWithPenalty(timePenaltySeconds);
     }
 }

@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float acceleration = 50f;
     [SerializeField] private float maxSpeed = 10.0f;
     [SerializeField] private float jumpSpeed = 8.0f;
+    [SerializeField, Min(0f)] private float facingTurnSpeed = 720f;
     [SerializeField] private bool isWakingUp = false;
 
     [Header("Ragdoll Settings")]
@@ -207,8 +208,18 @@ public class PlayerMovement : MonoBehaviour
         Vector3 moveDirection = new Vector3(MoveInput.x, 0f, MoveInput.y).normalized;
         Vector3 horizontalVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         bool isGrounded = TryGetGroundHit(out RaycastHit groundHit);
-        animator.SetFloat("Speed", horizontalVelocity.magnitude);
+        UpdateFacingDirection(horizontalVelocity);
 
+        if (MoveInput.sqrMagnitude > 0.001f)
+        {
+            animator.SetFloat("Speed", horizontalVelocity.magnitude);
+
+        }
+        if (MoveInput.sqrMagnitude <= 0.001f)
+        {
+            animator.SetFloat("Speed", 0f);
+        }
+            
         if (JumpPressed)
         {
             wasAboveFastDustSpeed = horizontalVelocity.magnitude >= fastDustSpeed;
@@ -237,6 +248,18 @@ public class PlayerMovement : MonoBehaviour
             TriggerRagdoll();
         }
         
+    }
+
+    private void UpdateFacingDirection(Vector3 horizontalVelocity)
+    {
+        if (animator == null || horizontalVelocity.sqrMagnitude < 0.01f)
+            return;
+
+        Quaternion targetRotation = Quaternion.LookRotation(-horizontalVelocity.normalized, Vector3.up);
+        animator.transform.rotation = Quaternion.RotateTowards(
+            animator.transform.rotation,
+            targetRotation,
+            facingTurnSpeed * Time.fixedDeltaTime);
     }
 
     public void TriggerRagdoll(Vector3? customSpinAxis = null, float? ragdollGroundWaitOverride = null)
