@@ -221,10 +221,6 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1050598981}
     - target: {fileID: 5759460091992244695, guid: 2a5fb99b826ac654c917ade6d93482a5, type: 3}
-      propertyPath: playerPrefab
-      value: 
-      objectReference: {fileID: 7889471228741091793, guid: 71b1fa0fb187fa146af61b4718c2f2dd, type: 3}
-    - target: {fileID: 5759460091992244695, guid: 2a5fb99b826ac654c917ade6d93482a5, type: 3}
       propertyPath: rubberbandController
       value: 
       objectReference: {fileID: 1988325334}

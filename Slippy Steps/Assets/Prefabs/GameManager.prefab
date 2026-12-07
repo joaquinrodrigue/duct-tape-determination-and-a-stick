@@ -52,7 +52,11 @@ MonoBehaviour:
   timerText: {fileID: 0}
   rubberbandController: {fileID: 0}
   startPoint: {fileID: 0}
-  playerPrefab: {fileID: 7889471228741091793, guid: 71b1fa0fb187fa146af61b4718c2f2dd, type: 3}
+  playerCharacterPrefabs:
+  - {fileID: 7889471228741091793, guid: 61111d5ff9f2145039163380b6eb0d57, type: 3}
+  - {fileID: 7889471228741091793, guid: d30be3b6ce37643fea3077747685dbf0, type: 3}
+  - {fileID: 7889471228741091793, guid: 683944f9621bf42938887941524723aa, type: 3}
+  - {fileID: 7889471228741091793, guid: cebc706a595514775ae3adb932cb6301, type: 3}
   inputActionAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   maxPlayers: 4
   steamDuplicateWindow: 0.05
