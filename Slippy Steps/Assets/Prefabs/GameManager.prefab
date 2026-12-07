@@ -54,8 +54,11 @@ MonoBehaviour:
   startPoint: {fileID: 0}
   playerPrefab: {fileID: 7889471228741091793, guid: 71b1fa0fb187fa146af61b4718c2f2dd, type: 3}
   inputActionAsset: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  maxPlayers: 4
+  steamDuplicateWindow: 0.05
   pauseAction: {fileID: 140757552778408979, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   restartAction: {fileID: 696280351908553248, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  joinAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   pauseActionRuntime:
     m_Name: Pause Action Runtime
     m_Type: 0
@@ -71,6 +74,16 @@ MonoBehaviour:
     m_Type: 0
     m_ExpectedControlType: 
     m_Id: a9eecd2d-696f-44a0-a5db-980741974129
+    m_Processors: 
+    m_Interactions: 
+    m_SingletonActionBindings: []
+    m_Flags: 0
+    m_Priority: 0
+  joinActionRuntime:
+    m_Name: Join Action Runtime
+    m_Type: 0
+    m_ExpectedControlType: 
+    m_Id: dee8d3f1-40ed-4d00-b4f4-e5ddcb400793
     m_Processors: 
     m_Interactions: 
     m_SingletonActionBindings: []

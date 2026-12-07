@@ -16,6 +16,9 @@ public class CameraPositioning : MonoBehaviour
     [SerializeField] private float collisionPadding = 0.1f;
     [SerializeField] private float obstructionSmoothTime = 0.05f;
     [SerializeField] private float recoverySmoothTime = 0.25f;
+    [SerializeField] private float maxAlternativeDistance = 12f;
+    [SerializeField] private float maxAlternativeHeight = 8f;
+    [SerializeField, Range(1, 8)] private int alternativeSearchSteps = 4;
 
     [Header("Spiral Camera Rotation")]
     [SerializeField] private float spiralHeightPerRevolution = 16f;
@@ -175,8 +178,12 @@ public class CameraPositioning : MonoBehaviour
 
         Vector3 desiredLeftPosition = averagePosition + leftOffset * offsetScale;
         Vector3 desiredRightPosition = averagePosition + rightOffset * offsetScale;
-        Vector3 safeLeftPosition = GetSafeCameraPosition(leftCamera, averagePosition, desiredLeftPosition, out bool leftObstructed);
-        Vector3 safeRightPosition = GetSafeCameraPosition(rightCamera, averagePosition, desiredRightPosition, out bool rightObstructed);
+        Vector3 safeLeftPosition = FindBestCameraPosition(
+            leftCamera, averagePosition, desiredLeftPosition, players, activePlayerCount,
+            out bool leftObstructed, out bool leftUsingAlternative);
+        Vector3 safeRightPosition = FindBestCameraPosition(
+            rightCamera, averagePosition, desiredRightPosition, players, activePlayerCount,
+            out bool rightObstructed, out bool rightUsingAlternative);
 
         if (!hasPositionedCameras)
         {
@@ -189,10 +196,10 @@ public class CameraPositioning : MonoBehaviour
         else
         {
             leftCamera.transform.position = MoveCameraSafely(
-                leftCamera, averagePosition, desiredLeftPosition, safeLeftPosition, leftObstructed,
+                leftCamera, averagePosition, safeLeftPosition, leftObstructed, leftUsingAlternative,
                 ref leftCameraVelocity, ref leftCameraRecovering);
             rightCamera.transform.position = MoveCameraSafely(
-                rightCamera, averagePosition, desiredRightPosition, safeRightPosition, rightObstructed,
+                rightCamera, averagePosition, safeRightPosition, rightObstructed, rightUsingAlternative,
                 ref rightCameraVelocity, ref rightCameraRecovering);
         }
 
@@ -203,13 +210,16 @@ public class CameraPositioning : MonoBehaviour
     private Vector3 MoveCameraSafely(
         Camera sceneCamera,
         Vector3 focusPosition,
-        Vector3 desiredPosition,
         Vector3 safePosition,
         bool obstructed,
+        bool usingAlternative,
         ref Vector3 velocity,
         ref bool recovering)
     {
         if (obstructed)
+            recovering = true;
+        else if (usingAlternative &&
+            (sceneCamera.transform.position - safePosition).sqrMagnitude > 0.0001f)
             recovering = true;
 
         if (!recovering)
@@ -226,14 +236,108 @@ public class CameraPositioning : MonoBehaviour
             sceneCamera, focusPosition, smoothedPosition, out bool stillObstructed);
 
         if (!obstructed && !stillObstructed &&
-            (collisionCheckedPosition - desiredPosition).sqrMagnitude < 0.0001f)
+            (collisionCheckedPosition - safePosition).sqrMagnitude < 0.0001f)
         {
             recovering = false;
             velocity = Vector3.zero;
-            return desiredPosition;
+            return safePosition;
         }
 
         return collisionCheckedPosition;
+    }
+
+    private Vector3 FindBestCameraPosition(
+        Camera sceneCamera,
+        Vector3 focusPosition,
+        Vector3 desiredPosition,
+        PlayerMovement[] players,
+        int activePlayerCount,
+        out bool obstructed,
+        out bool usingAlternative)
+    {
+        if (activePlayerCount == 0)
+        {
+            usingAlternative = false;
+            return GetSafeCameraPosition(
+                sceneCamera, focusPosition, desiredPosition, out obstructed);
+        }
+
+        Vector3 safeDesiredPosition = GetSafeCameraPosition(
+            sceneCamera, focusPosition, desiredPosition, out bool desiredObstructed);
+        int bestVisiblePlayerCount = CountVisiblePlayers(safeDesiredPosition, players);
+
+        if (!desiredObstructed && bestVisiblePlayerCount == activePlayerCount)
+        {
+            obstructed = false;
+            usingAlternative = false;
+            return safeDesiredPosition;
+        }
+
+        Vector3 bestAlternativePosition = safeDesiredPosition;
+        int searchSteps = Mathf.Max(1, alternativeSearchSteps);
+        Vector3 outwardDirection = (desiredPosition - focusPosition).normalized;
+
+        for (int step = 1; step <= searchSteps; step++)
+        {
+            float progress = step / (float)searchSteps;
+            Vector3 candidatePosition = desiredPosition
+                + outwardDirection * (maxAlternativeDistance * progress)
+                + Vector3.up * (maxAlternativeHeight * progress);
+            Vector3 safeCandidatePosition = GetSafeCameraPosition(
+                sceneCamera, focusPosition, candidatePosition, out bool candidateObstructed);
+
+            if (candidateObstructed)
+                continue;
+
+            int visiblePlayerCount = CountVisiblePlayers(safeCandidatePosition, players);
+            if (visiblePlayerCount == activePlayerCount)
+            {
+                obstructed = false;
+                usingAlternative = true;
+                return safeCandidatePosition;
+            }
+
+            if (visiblePlayerCount > bestVisiblePlayerCount)
+            {
+                bestVisiblePlayerCount = visiblePlayerCount;
+                bestAlternativePosition = safeCandidatePosition;
+            }
+        }
+
+        if (bestAlternativePosition != safeDesiredPosition)
+        {
+            obstructed = false;
+            usingAlternative = true;
+            return bestAlternativePosition;
+        }
+
+        obstructed = desiredObstructed;
+        usingAlternative = false;
+        return safeDesiredPosition;
+    }
+
+    private int CountVisiblePlayers(Vector3 cameraPosition, PlayerMovement[] players)
+    {
+        int visiblePlayerCount = 0;
+        foreach (PlayerMovement player in players)
+        {
+            if (player == null || !player.gameObject.activeInHierarchy)
+                continue;
+
+            Vector3 targetPosition = player.transform.position + Vector3.up * playerBoundsRadius;
+            bool hitObstacle = Physics.Linecast(
+                cameraPosition,
+                targetPosition,
+                out RaycastHit hit,
+                obstructionMask,
+                QueryTriggerInteraction.Ignore);
+            if (!hitObstacle || hit.collider.GetComponentInParent<PlayerMovement>() != null)
+            {
+                visiblePlayerCount++;
+            }
+        }
+
+        return visiblePlayerCount;
     }
 
     private Vector3 GetSafeCameraPosition(

@@ -36,11 +36,16 @@ public struct ArduinoInputState : IInputStateTypeInfo
 
 // todo: just move update to here?
 [InputControlLayout(stateType = typeof(ArduinoInputState))]
-public class ArduinoDevice : InputDevice 
+public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 {
+    private readonly static bool debugEnabled = false;
+
     public AxisControl xAxis { get; private set; }
     public AxisControl yAxis { get; private set; }
     public ButtonControl button { get; private set; }
+
+    public ArduinoReceiver API { get; set; }
+    public bool Flip { get; set; }
 
     protected override void FinishSetup()
     {
@@ -49,12 +54,36 @@ public class ArduinoDevice : InputDevice
         yAxis = GetChildControl<AxisControl>("yAxis");
         button = GetChildControl<ButtonControl>("button");
     }
+
+    public void OnUpdate()
+    {
+        if (API == null)
+        {
+            if (debugEnabled) Debug.Log("No API given to controller!");
+            return;
+        }
+        if (!API.Active) return;
+
+        try
+        {
+            ArduinoInputState state = new();
+            API.PollInput();
+            state.xAxis = Flip ? API.XMovement1 : API.XMovement2;
+            state.yAxis = Flip ? API.YMovement1 : API.YMovement2;
+            state.button = (byte)((Flip ? API.JumpHeld1 : API.JumpHeld2) ? 1 : 0);
+            InputSystem.QueueStateEvent(this, state);
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"Error {e} happened, check controller!");
+        }
+    }
 }
 
 /// <summary>
 /// Arduino input device combo blaster
 /// </summary>
-public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
+public class ArduinoControlDevice : IDisposable
 {
     private static readonly bool debugEnabled = false;
 
@@ -78,8 +107,25 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
     }
 
     public void Initialize() 
-    { 
+    {
+        if (debugEnabled) Debug.Log("Registering layouts...");
+        // register the layouts
+        InputSystem.RegisterLayout<ArduinoDevice>(
+            matches: new InputDeviceMatcher()
+                .WithInterface(InterfaceName)
+                .WithProduct(ProductName)
+        );
+
 #if UNITY_EDITOR || UNITY_STANDALONE
+
+        if (debugEnabled) Debug.Log("Registering layouts...");
+        // register the layouts
+        InputSystem.RegisterLayout<ArduinoDevice>(
+            matches: new InputDeviceMatcher()
+                .WithInterface(InterfaceName)
+                .WithProduct(ProductName)
+        );
+
         // we still run through the receiver object
         try
         {
@@ -91,14 +137,6 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
             if (debugEnabled) Debug.Log("Attempted to build an Arduino controller; no controller found");
             return;
         }
-
-        if (debugEnabled) Debug.Log("Registering layouts...");
-        // register the layouts
-        InputSystem.RegisterLayout<ArduinoDevice>(
-            matches: new InputDeviceMatcher()
-                .WithInterface(InterfaceName)
-                .WithProduct(ProductName)
-        );
 
         // make sure we arent duping the controller + create
         bool exists = InputSystem.devices.Any(d =>
@@ -122,51 +160,17 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
             }) as ArduinoDevice;
         }
 
-        // make sure input system calls the callback
-        InputSystem.onBeforeUpdate += OnUpdate;
+        // small config
+        Debug.Log(leftController.API);
+        Debug.Log(api);
+        leftController.API = api;
+        Debug.Log(leftController.API);
+        leftController.Flip = false;
+        rightController.API = api;
+        rightController.Flip = true;
+
         Application.quitting += Dispose;
 #endif
-    }
-
-    /// <summary>
-    /// Updates to poll device input
-    /// </summary>
-    public void OnUpdate()
-    {
-        if (!api.Active) return;
-        if (debugEnabled) Debug.Log("poll event");
-        try
-        {
-            ArduinoInputState stateA = new();
-            ArduinoInputState stateB = new();
-
-            api.PollInput();
-            stateA.xAxis = api.XMovement1;
-            stateB.xAxis = api.XMovement2;
-            stateA.yAxis = api.YMovement1;
-            stateB.yAxis = api.YMovement2;
-            stateA.button = (byte)(api.JumpHeld1 ? 1 : 0);
-            stateB.button = (byte)(api.JumpHeld2 ? 1 : 0);
-            if (debugEnabled)
-            {
-                Debug.Log(stateA);
-                Debug.Log(stateB);
-                Debug.Log(leftController);
-                Debug.Log(rightController);
-            }
-
-            InputSystem.QueueStateEvent(leftController, stateA);
-            InputSystem.QueueStateEvent(rightController, stateB);
-        }
-        catch (IOException)
-        {
-            Debug.Log($"IOException caught, cancelling controller");
-            Dispose();
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"Error happened: {e}");
-        }
     }
 
     /// <summary>
@@ -174,7 +178,6 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
     /// </summary>
     public void Dispose()
     {
-        InputSystem.onBeforeUpdate -= OnUpdate;
         if (!api.Active) return;
         InputSystem.RemoveDevice(leftController);
         InputSystem.RemoveDevice(rightController);
@@ -190,7 +193,13 @@ public class ArduinoControlDevice : IInputUpdateCallbackReceiver, IDisposable
 #endif
 public static class ControllerLoader
 {
+    // I think I need to explain this since it keeps getting deleted:
+    // the reason there are two control devices here is because we
+    // need 4 players, and each controller handles 2. I make two
+    // controller objects here because otherwise you can't have 4
+    // players on the Arduino controllers. Please stop deleting two
     private static ArduinoControlDevice one;
+    private static ArduinoControlDevice two;
     private static bool listeningForDeviceChanges;
     private static bool initialized;
 
