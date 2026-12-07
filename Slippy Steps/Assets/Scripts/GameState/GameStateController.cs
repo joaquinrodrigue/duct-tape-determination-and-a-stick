@@ -190,6 +190,12 @@ public class GameStateController : MonoBehaviour
         yield return null;
         if (developerMode) yield break;
 
+        if (!HasAllCharacterPrefabs())
+        {
+            Debug.LogError("Spawning players requires four character prefabs.", this);
+            yield break;
+        }
+
         if (startPoint == null || rubberbandController == null)
         {
             Debug.LogError("Spawning players requires a start point and rubberband controller.", this);
@@ -205,6 +211,56 @@ public class GameStateController : MonoBehaviour
 
             SpawnJoinedPlayer(device, i);
         }
+    }
+
+    private bool HasAllCharacterPrefabs()
+    {
+        if (playerCharacterPrefabs == null || playerCharacterPrefabs.Count < CharacterCount)
+            return false;
+
+        for (int i = 0; i < CharacterCount; i++)
+        {
+            if (playerCharacterPrefabs[i] == null)
+                return false;
+        }
+
+        return true;
+    }
+
+    private bool SpawnJoinedPlayer(InputDevice device, int index)
+    {
+        GameObject prefab = playerCharacterPrefabs[index];
+        if (prefab.GetComponent<PlayerInput>() == null
+            || prefab.GetComponent<PlayerMovement>() == null
+            || prefab.GetComponent<Rigidbody>() == null)
+        {
+            Debug.LogError("Each character prefab must have PlayerInput, PlayerMovement, and Rigidbody components.", prefab);
+            return false;
+        }
+
+        PlayerInput playerInput = PlayerInput.Instantiate(prefab, pairWithDevice: device);
+        if (playerInput == null)
+        {
+            Debug.LogError("Failed to spawn a player for the joined controller.", prefab);
+            return false;
+        }
+
+        GameObject player = playerInput.gameObject;
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        Rigidbody playerRigidbody = player.GetComponent<Rigidbody>();
+        if (movement == null || playerRigidbody == null)
+        {
+            Debug.LogError("A spawned character is missing PlayerMovement or Rigidbody.", player);
+            Destroy(player);
+            return false;
+        }
+
+        movement.InputDevice = device;
+        player.transform.position = GetPlayerSpawnPosition(index);
+        players.Add(player);
+        playerByDevice[device] = player;
+        rubberbandController.AddPlayer(playerRigidbody);
+        return true;
     }
 
 
@@ -329,13 +385,28 @@ public class GameStateController : MonoBehaviour
 
     private void OnJoinPerformed(InputAction.CallbackContext context)
     {
+        if (!HasAllCharacterPrefabs())
+        {
+            Debug.LogError("Joining players requires four character prefabs.", this);
+            return;
+        }
+
         if(!ValidJoin(context)) return;
 
+        if (startPoint == null || rubberbandController == null)
+        {
+            Debug.LogError("Spawning players requires a start point and rubberband controller.", this);
+            return;
+        }
+
         InputDevice device = context.control.device;
+        int playerIndex = joinedPlayers.Count;
 
-        joinedPlayers.Add(device);
+        if (players.Count == 0)
+            rubberbandController.transform.position = startPoint.position;
 
-        StartCoroutine(ResetPlayers());
+        if (SpawnJoinedPlayer(device, playerIndex))
+            joinedPlayers.Add(device);
     }
 
     private void OnPausePerformed(InputAction.CallbackContext context)
@@ -354,8 +425,7 @@ public class GameStateController : MonoBehaviour
     {
         //state blocking
         if (developerMode
-            || joinedPlayers.Count >= maxPlayers
-            || joinedPlayers.Count >= playerCharacterPrefabs.Count
+            || joinedPlayers.Count >= Mathf.Min(maxPlayers, CharacterCount)
             || context.control == null)
             return false;
         
