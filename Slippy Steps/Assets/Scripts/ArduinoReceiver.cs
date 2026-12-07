@@ -7,7 +7,7 @@ using System.IO.Ports;
 /// </summary>
 public class ArduinoReceiver 
 {
-    private static readonly bool debugEnabled = false;
+    private static readonly bool debugEnabled = true;
 
     // config data
     private readonly int center = 512;

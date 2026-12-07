@@ -38,7 +38,7 @@ public struct ArduinoInputState : IInputStateTypeInfo
 [InputControlLayout(stateType = typeof(ArduinoInputState))]
 public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 {
-    private readonly static bool debugEnabled = false;
+    private readonly static bool debugEnabled = true;
 
     public AxisControl xAxis { get; private set; }
     public AxisControl yAxis { get; private set; }
@@ -85,7 +85,7 @@ public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 /// </summary>
 public class ArduinoControlDevice : IDisposable
 {
-    private static readonly bool debugEnabled = false;
+    private static readonly bool debugEnabled = true;
 
     // devices
     private ArduinoDevice leftController;
@@ -108,23 +108,24 @@ public class ArduinoControlDevice : IDisposable
 
     public void Initialize() 
     {
-        if (debugEnabled) Debug.Log("Registering layouts...");
-        // register the layouts
-        InputSystem.RegisterLayout<ArduinoDevice>(
-            matches: new InputDeviceMatcher()
-                .WithInterface(InterfaceName)
-                .WithProduct(ProductName)
-        );
-
 #if UNITY_EDITOR || UNITY_STANDALONE
-
         if (debugEnabled) Debug.Log("Registering layouts...");
         // register the layouts
-        InputSystem.RegisterLayout<ArduinoDevice>(
-            matches: new InputDeviceMatcher()
-                .WithInterface(InterfaceName)
-                .WithProduct(ProductName)
-        );
+        // ---------- NEW GAME BREAKING UNITY BUG ----------
+        // IF YOU REGISTER THE SAME INPUTLAYOUT MORE THAN ONCE,
+        // ALL EXISTING DEVICES USING THAT LAYOUT GET CORRUPTED
+        // THIS TOOK A TOTAL OF LIKE 8 HOURS OVER A WEEK TO FIND
+        // IF I HAD A NICKEL FOR EVERY TIME A UNITY BUG BROKE A
+        // GAME I WAS WORKING ON, I'D HAVE 4 NICKELS NOW
+        if (!InputSystem.ListLayouts().Contains("ArduinoDevice"))
+        {
+            InputSystem.RegisterLayout<ArduinoDevice>(
+                InterfaceName,
+                matches: new InputDeviceMatcher()
+                    .WithInterface(InterfaceName)
+                    .WithProduct(ProductName)
+            );
+        }
 
         // we still run through the receiver object
         try
@@ -159,18 +160,55 @@ public class ArduinoControlDevice : IDisposable
                 serial = api.ID2
             }) as ArduinoDevice;
         }
+        // experimental obtain the existing devices using those IDs
+        else
+        {
+            if (debugEnabled) Debug.Log($"Existing controllers ID {api.ID1} and {api.ID2} found");
+            leftController = InputSystem.devices.Single(d =>
+                d.description.interfaceName.Equals(InterfaceName)
+                && d.description.serial.Equals(api.ID1)) as ArduinoDevice;
+            rightController = InputSystem.devices.Single(d =>
+                d.description.interfaceName.Equals(InterfaceName)
+                && d.description.serial.Equals(api.ID2)) as ArduinoDevice;
+        }
 
         // small config
-        Debug.Log(leftController.API);
-        Debug.Log(api);
         leftController.API = api;
-        Debug.Log(leftController.API);
         leftController.Flip = false;
         rightController.API = api;
         rightController.Flip = true;
 
+        if (debugEnabled)
+        {
+            Debug.Log($"Controller 1: ID: {api.ID1}");
+            Debug.Log($"Controller 2: ID: {api.ID2}");
+        }
+
+        InputSystem.onDeviceChange += OnDeviceChange;
         Application.quitting += Dispose;
 #endif
+    }
+
+    /// <summary>
+    /// Listener to check if an ArduinoDevice we own has changed
+    /// </summary>
+    /// <param name="device">The InputDevice that changed</param>
+    /// <param name="change">The change affecting the device</param>
+    public void OnDeviceChange(InputDevice device, InputDeviceChange change)
+    {
+        // only doing something if the device is one of our own
+        if (!device.Equals(leftController) && !device.Equals(rightController)) return;
+
+        if (change == InputDeviceChange.Removed)
+        {
+            Debug.LogWarning("ArduinoDevice removed but its controller is still active!");
+            return;
+        }
+        // otherwise just re add thingss
+        leftController.API = api;
+        leftController.Flip = false;
+        rightController.API = api;
+        rightController.Flip = true;
     }
 
     /// <summary>
@@ -179,6 +217,7 @@ public class ArduinoControlDevice : IDisposable
     public void Dispose()
     {
         if (!api.Active) return;
+        InputSystem.onDeviceChange -= OnDeviceChange;
         InputSystem.RemoveDevice(leftController);
         InputSystem.RemoveDevice(rightController);
         api.Close();
