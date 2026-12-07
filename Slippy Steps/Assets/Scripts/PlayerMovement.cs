@@ -11,6 +11,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float acceleration = 50f;
     [SerializeField] private float maxSpeed = 10.0f;
     [SerializeField] private float jumpSpeed = 8.0f;
+    [SerializeField, Min(0f)] private float facingTurnSpeed = 720f;
     [SerializeField] private bool isWakingUp = false;
 
     [Header("Ragdoll Settings")]
@@ -36,7 +37,11 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Animator animator;
 
     [Header("Particle Systems")]
-    [SerializeField] private ParticleSystem flightTrail;    
+    [SerializeField] private ParticleSystem flightTrail;
+    [SerializeField] private ParticleSystem dustBurstPrefab;
+    [SerializeField, Min(0f)] private float fastDustSpeed = 8f;
+    [SerializeField, Min(0f)] private float turnDustMinSpeed = 3f;
+    [SerializeField, Range(-1f, 1f)] private float turnDustDirectionDot = -0.85f;
 
 
     private Vector2 moveInput;
@@ -54,6 +59,10 @@ public class PlayerMovement : MonoBehaviour
     private float ragdollStartTime;
     private float activeRagdollGroundWait;
     private Coroutine wakeupCoroutine;
+    private bool wasAboveFastDustSpeed;
+    private bool pendingFastDust;
+    private bool wasTurning;
+    private bool loggedMissingDustPrefab;
 
     public InputDevice InputDevice { get => inputDevice; set => inputDevice = value; }
     public Vector2 MoveInput { get => moveInput; }
@@ -198,8 +207,29 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 moveDirection = new Vector3(MoveInput.x, 0f, MoveInput.y).normalized;
         Vector3 horizontalVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-        animator.SetFloat("Speed", horizontalVelocity.magnitude);
-        
+        bool isGrounded = TryGetGroundHit(out RaycastHit groundHit);
+        UpdateFacingDirection(horizontalVelocity);
+
+        if (MoveInput.sqrMagnitude > 0.001f)
+        {
+            animator.SetFloat("Speed", horizontalVelocity.magnitude);
+
+        }
+        if (MoveInput.sqrMagnitude <= 0.001f)
+        {
+            animator.SetFloat("Speed", 0f);
+        }
+            
+        if (JumpPressed)
+        {
+            wasAboveFastDustSpeed = horizontalVelocity.magnitude >= fastDustSpeed;
+            pendingFastDust = false;
+            wasTurning = false;
+        }
+        else
+        {
+            UpdateMovementDust(horizontalVelocity, moveDirection, isGrounded, groundHit);
+        }
 
         if(horizontalVelocity.magnitude < maxSpeed || Vector3.Dot(moveDirection, horizontalVelocity) < 0f)
         {
@@ -209,12 +239,27 @@ public class PlayerMovement : MonoBehaviour
         if (JumpPressed)
         {
             JumpPressed = false;
+            if (isGrounded)
+                SpawnDustBurst(groundHit);
+
             animator.SetTrigger("Jump");
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
             rb.AddForce(Vector3.up * jumpSpeed, ForceMode.Impulse);
             TriggerRagdoll();
         }
         
+    }
+
+    private void UpdateFacingDirection(Vector3 horizontalVelocity)
+    {
+        if (animator == null || horizontalVelocity.sqrMagnitude < 0.01f)
+            return;
+
+        Quaternion targetRotation = Quaternion.LookRotation(-horizontalVelocity.normalized, Vector3.up);
+        animator.transform.rotation = Quaternion.RotateTowards(
+            animator.transform.rotation,
+            targetRotation,
+            facingTurnSpeed * Time.fixedDeltaTime);
     }
 
     public void TriggerRagdoll(Vector3? customSpinAxis = null, float? ragdollGroundWaitOverride = null)
@@ -275,6 +320,9 @@ public class PlayerMovement : MonoBehaviour
         JumpHeld = false;
         JumpPressed = false;
         moveInput = Vector2.zero;
+        wasAboveFastDustSpeed = false;
+        pendingFastDust = false;
+        wasTurning = false;
 
         rb.mass = originalMass;
         rb.constraints = originalConstraints;
@@ -309,11 +357,74 @@ public class PlayerMovement : MonoBehaviour
 
     public bool GroundCheck()
     {
-        float originOffset = 0.15f;
-        Vector3 origin = transform.position + Vector3.up * originOffset;
-        float castDistance = capsuleHalfHeight;
-        Debug.DrawRay(origin, Vector3.down * (castDistance + groundCheckRadius), Color.red, 0.016f);
-        return Physics.SphereCast(origin, groundCheckRadius, Vector3.down, out _, castDistance, groundLayer);
+        Vector3 origin = transform.position + Vector3.up * 0.15f;
+        Debug.DrawRay(origin, Vector3.down * (capsuleHalfHeight + groundCheckRadius), Color.red, 0.016f);
+        return TryGetGroundHit(out _);
+    }
+
+    private bool TryGetGroundHit(out RaycastHit hit)
+    {
+        Vector3 origin = transform.position + Vector3.up * 0.15f;
+        return Physics.SphereCast(
+            origin,
+            groundCheckRadius,
+            Vector3.down,
+            out hit,
+            capsuleHalfHeight,
+            groundLayer);
+    }
+
+    private void UpdateMovementDust(
+        Vector3 horizontalVelocity,
+        Vector3 moveDirection,
+        bool isGrounded,
+        RaycastHit groundHit)
+    {
+        float speed = horizontalVelocity.magnitude;
+        bool movingFast = speed >= fastDustSpeed;
+        if (movingFast && !wasAboveFastDustSpeed)
+            pendingFastDust = true;
+        else if (!movingFast)
+            pendingFastDust = false;
+
+        wasAboveFastDustSpeed = movingFast;
+
+        if (!isGrounded)
+        {
+            wasTurning = false;
+            return;
+        }
+
+        bool turning = speed >= turnDustMinSpeed
+            && moveDirection.sqrMagnitude > 0.001f
+            && Vector3.Dot(horizontalVelocity.normalized, moveDirection) < turnDustDirectionDot;
+        bool justStartedTurning = turning && !wasTurning;
+        wasTurning = turning;
+
+        if (!pendingFastDust && !justStartedTurning)
+            return;
+
+        SpawnDustBurst(groundHit);
+        pendingFastDust = false;
+    }
+
+    private void SpawnDustBurst(RaycastHit groundHit)
+    {
+        if (dustBurstPrefab == null)
+        {
+            if (!loggedMissingDustPrefab)
+            {
+                Debug.LogError("PlayerMovement requires a Dust Burst particle prefab.", this);
+                loggedMissingDustPrefab = true;
+            }
+
+            return;
+        }
+
+        Quaternion groundRotation = Quaternion.FromToRotation(Vector3.up, groundHit.normal);
+        ParticleSystem burst = Instantiate(dustBurstPrefab, groundHit.point, groundRotation);
+        ParticleSystem.MainModule main = burst.main;
+        Destroy(burst.gameObject, main.duration + main.startLifetime.constantMax);
     }
 
     private IEnumerator RagdollWakeup()
