@@ -332,64 +332,10 @@ public class GameStateController : MonoBehaviour
         if(!ValidJoin(context)) return;
 
         InputDevice device = context.control.device;
-        int characterIndex = joinedPlayers.Count;
-        if (!SpawnJoinedPlayer(device, characterIndex))
-            return;
 
         joinedPlayers.Add(device);
-    }
 
-    private bool SpawnJoinedPlayer(InputDevice device, int characterIndex)
-    {
-        if (device == null || characterIndex < 0 || characterIndex >= playerCharacterPrefabs.Count)
-            return false;
-
-        GameObject characterPrefab = playerCharacterPrefabs[characterIndex];
-        if (characterPrefab == null)
-        {
-            Debug.LogError($"Character prefab slot {characterIndex + 1} is not assigned.", this);
-            return false;
-        }
-
-        if (startPoint == null || rubberbandController == null)
-        {
-            Debug.LogError("Spawning players requires a start point and rubberband controller.", this);
-            return false;
-        }
-
-        PlayerInput prefabInput = characterPrefab.GetComponent<PlayerInput>();
-        if (prefabInput == null
-            || characterPrefab.GetComponent<PlayerMovement>() == null
-            || characterPrefab.GetComponent<Rigidbody>() == null)
-        {
-            Debug.LogError("Each character prefab must have PlayerInput, PlayerMovement, and Rigidbody components.", characterPrefab);
-            return false;
-        }
-
-        PlayerInput playerInput = PlayerInput.Instantiate(characterPrefab, pairWithDevice: device);
-        GameObject player = playerInput.gameObject;
-        player.transform.SetPositionAndRotation(GetPlayerSpawnPosition(characterIndex), startPoint.rotation);
-        players.Add(player);
-        playerByDevice[device] = player;
-        rubberbandController.AddPlayer(player.GetComponent<Rigidbody>());
-        return true;
-    }
-
-    private bool HasAllCharacterPrefabs()
-    {
-        if (playerCharacterPrefabs.Count != CharacterCount)
-            return false;
-
-        for (int i = 0; i < CharacterCount; i++)
-        {
-            GameObject prefab = playerCharacterPrefabs[i];
-            if (prefab == null
-                || prefab.GetComponent<PlayerMovement>() == null
-                || prefab.GetComponent<Rigidbody>() == null)
-                return false;
-        }
-
-        return true;
+        StartCoroutine(ResetPlayers());
     }
 
     private void OnPausePerformed(InputAction.CallbackContext context)
@@ -415,13 +361,13 @@ public class GameStateController : MonoBehaviour
         
         //find device and scheme
         InputDevice device = context.control.device;
-        if (!TryGetControlScheme(device, out string scheme)) return false;
+        if(!TryGetControlScheme(context, out string scheme)) return false;
         
         //stop invalid or duplicate controllers
         if(string.IsNullOrEmpty(scheme) || !allowedSchemes.Contains(scheme)) return false;
         if(joinedPlayers.Contains(device) || suppressedControllers.Contains(device)) return false;
         if(lastJoinedDevice != null 
-            && (Time.unscaledDeltaTime - lastJoinedTime) <= steamDuplicateWindow 
+            && (Time.unscaledTime - lastJoinedTime) <= steamDuplicateWindow 
             && steamInterfaceNames.Contains(device.description.interfaceName)
             && steamInterfaceNames.Contains(lastJoinedDevice.description.interfaceName)
             && !device.description.interfaceName.Equals(lastJoinedDevice.description.interfaceName)) {
@@ -431,25 +377,68 @@ public class GameStateController : MonoBehaviour
             }
 
         lastJoinedDevice = device;
-        lastJoinedTime = Time.unscaledDeltaTime;
+        lastJoinedTime = Time.unscaledTime;
  
         return true;
     }
-    private bool TryGetControlScheme(InputDevice device, out string scheme)
+
+    private bool TryGetControlScheme(InputAction.CallbackContext context, out string scheme)
     {
         scheme = null;
-        if (device == null || inputActionAsset == null)
-            return false;
+        if(context.control == null || inputActionAsset == null) return false;
 
-        foreach (InputControlScheme controlScheme in inputActionAsset.controlSchemes)
+        InputDevice device = context.control.device;
+        if(device == null) return false;
+
+        foreach(InputControlScheme controlScheme in inputActionAsset.controlSchemes)
         {
-            if (!allowedSchemes.Contains(controlScheme.name) || !controlScheme.SupportsDevice(device))
-                continue;
+            if(controlScheme.SupportsDevice(device))
+            {
+                scheme = controlScheme.name?.Trim();
+                if (!string.IsNullOrEmpty(scheme)) return true;
+            }
+        }
 
-            scheme = controlScheme.name;
+        InputAction action = context.action;
+        if(action != null)
+        {
+            foreach(InputBinding binding in action.bindings)
+            {
+                if(string.IsNullOrEmpty(binding.groups) || string.IsNullOrEmpty(binding.path)) continue;
+                if(InputControlPath.Matches(binding.path, context.control))
+                {
+                    string[] groups = binding.groups.Split(';');
+                    foreach(string group in groups)
+                    {
+                        string candidate = group?.Trim();
+                        if (!string.IsNullOrEmpty(candidate)) 
+                        {
+                            scheme = candidate;
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (device is Gamepad)
+        {
+            scheme = "Gamepad";
             return true;
         }
 
-        return false;
+        if (device is Joystick)
+        {
+            scheme = "Joystick";
+            return true;
+        }
+
+        if (device.layout == "ArduinoDevice")
+        {
+            scheme = "Arduino";
+            return true;
+        }
+
+    return false;
     }
 }
