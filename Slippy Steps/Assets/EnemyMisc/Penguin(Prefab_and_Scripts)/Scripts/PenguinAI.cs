@@ -15,13 +15,13 @@ public class PenguinAI : MonoBehaviour
     [SerializeField] private float turnSpeed = 360f;         // how fast it tracks the target while charging
     [SerializeField] private float facingLineLength = 1f;    // debug gizmo only
 
-    [Header("Perception")]
-    [SerializeField] private float perceptionRadius = 20f;
+    [Header("Distance Thresholds")]
+    [SerializeField] private float trailingDistance = 3f;
+    [SerializeField] private float chargeDistance = 10f;
+    [SerializeField] private float dashingDistance = 30f;
 
     [Header("Approach")]
     [SerializeField] private float approachSpeed = 2.5f;
-    [SerializeField] private float chargeDistance = 3f;
-
     [Header("Wander")]
     [SerializeField] private float wanderSpeed = 1.5f;
     [SerializeField] private float wanderTurnSpeed = 120f;
@@ -80,8 +80,10 @@ public class PenguinAI : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, perceptionRadius);
+        Gizmos.DrawWireSphere(transform.position, dashingDistance);
         Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(transform.position, trailingDistance);
+        Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, chargeDistance);
     }
 
@@ -93,6 +95,13 @@ public class PenguinAI : MonoBehaviour
         stateTimer = timer;
 
         if (newState == State.Wander) PickWanderDirection();
+    }
+
+    private void OnValidate()
+    {
+        trailingDistance = Mathf.Max(0f, trailingDistance);
+        chargeDistance = Mathf.Max(trailingDistance, chargeDistance);
+        dashingDistance = Mathf.Max(chargeDistance, dashingDistance);
     }
 
     private void FixedUpdate()
@@ -154,7 +163,7 @@ public class PenguinAI : MonoBehaviour
 
     private void UpdateWander()
     {
-        if (FlatDistanceToTarget() <= perceptionRadius && floorCheck.IsGrounded())
+        if (FlatDistanceToTarget() <= dashingDistance && floorCheck.IsGrounded())
         {
             SetState(State.Approaching);
             return;
@@ -174,7 +183,7 @@ public class PenguinAI : MonoBehaviour
             return;
         }
 
-        if (!floorCheck.IsGrounded())
+        if (!floorCheck.HasFloorAhead(forward, floorCheck.ForwardOffset))
         {
             StopMoving();
             TurnAround(forward);
@@ -187,14 +196,24 @@ public class PenguinAI : MonoBehaviour
     private void UpdateApproaching()
     {
         float distance = FlatDistanceToTarget();
-        if (distance > perceptionRadius || !floorCheck.IsGrounded())
+        Vector3 directionToTarget = GetFlatDirectionToTarget();
+        if (distance > dashingDistance ||
+            !floorCheck.IsGrounded() ||
+        !floorCheck.HasFloorAhead(directionToTarget, Mathf.Min(floorCheck.ForwardOffset, distance)))
         {
             StopMoving();
             SetState(State.Wander);
             return;
         }
 
-        if (distance <= chargeDistance)
+        if (distance > chargeDistance)
+        {
+            FaceTarget();
+            SetFlatVelocity(directionToTarget * (approachSpeed * 2f));
+            return;
+        }
+
+        if (distance > trailingDistance)
         {
             StopMoving();
             SetState(State.Charging, chargeTime);
@@ -202,7 +221,7 @@ public class PenguinAI : MonoBehaviour
         }
 
         FaceTarget();
-        SetFlatVelocity(GetFlatDirectionToTarget() * approachSpeed);
+        SetFlatVelocity(directionToTarget * approachSpeed);
     }
 
     private void PickWanderDirection()
@@ -258,7 +277,7 @@ public class PenguinAI : MonoBehaviour
             return;
         }
 
-        if (!floorCheck.IsGrounded())
+        if (!floorCheck.HasFloorAhead(slideDir, floorCheck.ForwardOffset))
         {
             BeginBraking(speed, floorCheck.ForwardOffset);
         }
@@ -327,15 +346,15 @@ public class PenguinAI : MonoBehaviour
         body.linearVelocity = Vector3.zero;
     }
 
-    private Vector3 FlatVelocity()
-    {
-        Vector3 v = body.linearVelocity;
-        return new Vector3(v.x, 0f, v.z);
-    }
-
     private void SetFlatVelocity(Vector3 flat)
     {
         body.linearVelocity = new Vector3(flat.x, body.linearVelocity.y, flat.z);
+    }
+
+    private Vector3 FlatVelocity()
+    {
+        Vector3 velocity = body.linearVelocity;
+        return new Vector3(velocity.x, 0f, velocity.z);
     }
 
     public void StopMoving() => SetFlatVelocity(Vector3.zero);
