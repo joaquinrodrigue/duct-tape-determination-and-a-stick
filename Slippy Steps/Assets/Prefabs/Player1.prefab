@@ -5013,6 +5013,10 @@ MonoBehaviour:
     m_Bits: 8
   animator: {fileID: -6437051671686122878}
   flightTrail: {fileID: 6021363154320076705}
+  dustBurstPrefab: {fileID: 8744753909015807203, guid: eabaf58026b484408bb901726bf70c48, type: 3}
+  fastDustSpeed: 12
+  turnDustMinSpeed: 10
+  turnDustDirectionDot: -0.85
 --- !u!114 &3974249633610842761
 MonoBehaviour:
   m_ObjectHideFlags: 0

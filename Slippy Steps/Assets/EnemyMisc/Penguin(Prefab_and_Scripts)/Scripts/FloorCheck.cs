@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class FloorCheck : MonoBehaviour
 {
+    private const float GroundedTolerance = 0.2f;
+
     [SerializeField] private LayerMask floorLayer;
     [SerializeField] private float forwardOffset = 0.5f;
     [SerializeField] private float floorClearance = 0.05f;
@@ -12,33 +14,60 @@ public class FloorCheck : MonoBehaviour
 
     public bool IsGrounded()
     {
-        return Physics.Raycast(GetCheckOrigin(), Vector3.down, checkDistance, floorLayer);
+        return TryGetGroundHit(out _);
+    }
+
+    public bool HasFloorAhead(Vector3 direction, float distance)
+    {
+        if (!TryGetGroundHit(out RaycastHit groundHit)) return false;
+
+        Vector3 forward = Vector3.ProjectOnPlane(direction, groundHit.normal).normalized;
+        if (forward == Vector3.zero) return true;
+
+        Vector3 expectedGroundPoint = groundHit.point + forward * Mathf.Max(0f, distance);
+        Vector3 origin = expectedGroundPoint + groundHit.normal * checkDistance;
+        float rayDistance = checkDistance * 2f + floorClearance;
+        return Physics.Raycast(origin, -groundHit.normal, rayDistance, floorLayer);
     }
 
     private void OnDrawGizmos()
     {
-        Vector3 origin = GetCheckOrigin();
-        Vector3 end = origin + Vector3.down * checkDistance;
-        bool isGrounded = Physics.Raycast(origin, Vector3.down, checkDistance, floorLayer);
+        Vector3 origin = GetGroundCheckOrigin();
+        Vector3 end = origin + Vector3.down * GetGroundCheckDistance();
+        bool isGrounded = TryGetGroundHit(out RaycastHit hit);
 
         Gizmos.color = isGrounded ? Color.green : Color.red;
         Gizmos.DrawLine(origin, end);
         Gizmos.DrawWireSphere(origin, 0.025f);
         Gizmos.DrawWireSphere(end, 0.025f);
+
+        if (isGrounded)
+        {
+            Gizmos.color = Color.blue;
+            Gizmos.DrawRay(hit.point, hit.normal);
+        }
     }
 
-    private Vector3 GetCheckOrigin()
+    private bool TryGetGroundHit(out RaycastHit hit)
     {
-        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-        float floorLevel = transform.position.y;
+        return Physics.Raycast(
+            GetGroundCheckOrigin(),
+            Vector3.down,
+            out hit,
+            GetGroundCheckDistance(),
+            floorLayer);
+    }
 
+    private Vector3 GetGroundCheckOrigin()
+    {
+        return transform.position + Vector3.up * floorClearance;
+    }
+
+    private float GetGroundCheckDistance()
+    {
         Collider objectCollider = GetComponent<Collider>();
-        if (objectCollider != null)
-        {
-            floorLevel = objectCollider.bounds.min.y;
-        }
-
-        return transform.position + forward * forwardOffset + Vector3.up * (floorLevel - transform.position.y + floorClearance);
+        float colliderHalfHeight = objectCollider != null ? objectCollider.bounds.extents.y : checkDistance;
+        return colliderHalfHeight + floorClearance + GroundedTolerance;
     }
 
     public void OnCollisionEnter(Collision other)
