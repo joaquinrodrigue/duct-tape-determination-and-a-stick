@@ -449,15 +449,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 6.8
+      value: -10.5
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.2
+      value: 9.4
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -2.93
+      value: 21.2
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -494,6 +494,10 @@ PrefabInstance:
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString
@@ -667,8 +671,24 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: snapImpulse
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
       propertyPath: maxStiffness
       value: 2000
+      objectReference: {fileID: 0}
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: snapStretchThreshold
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: supportingNudgeDistance
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
+      propertyPath: supportingRagdollDistance
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 539807928793054878, guid: 284e6673b344b467c88650dde2dd415f, type: 3}
       propertyPath: maximumSupportingPullScale
@@ -1358,11 +1378,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -2.86
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.2
+      value: 9.21
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1403,6 +1423,10 @@ PrefabInstance:
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString
@@ -7783,6 +7807,10 @@ PrefabInstance:
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString

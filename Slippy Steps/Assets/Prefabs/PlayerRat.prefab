@@ -4936,9 +4936,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2a4b1123fbcac2d408fac39cdb4bc084, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  acceleration: 50
-  maxSpeed: 30
+  acceleration: 18
+  maxSpeed: 20
   jumpSpeed: 10
+  facingTurnSpeed: 720
   isWakingUp: 0
   ragdollSpinSpeed: 12
   ragdollGroundWait: 1
