@@ -128,8 +128,8 @@ public class CameraPositioning : MonoBehaviour
         if (playerIndex < 0 || playerIndex >= 4)
             return null;
 
-        // Display 0 is the front camera; display 1 is the back camera.
-        return playerIndex < 2 ? leftCamera : rightCamera;
+        // Display 0 is the back camera; display 1 is the front camera.
+        return playerIndex < 2 ? rightCamera : leftCamera;
     }
 
     private void LateUpdate()

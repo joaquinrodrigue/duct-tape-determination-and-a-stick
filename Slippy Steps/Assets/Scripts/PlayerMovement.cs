@@ -367,7 +367,7 @@ public class PlayerMovement : MonoBehaviour
             return Vector3.zero;
 
         Quaternion cameraYaw = Quaternion.Euler(0f, movementCamera.eulerAngles.y, 0f);
-        return (cameraYaw * new Vector3(MoveInput.x, 0f, MoveInput.y)).normalized;
+        return (cameraYaw * new Vector3(-MoveInput.x, 0f, MoveInput.y)).normalized;
     }
 
     public bool GetJumpPressed()
