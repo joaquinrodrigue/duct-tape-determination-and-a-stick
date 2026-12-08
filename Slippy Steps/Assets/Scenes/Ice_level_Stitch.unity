@@ -525,15 +525,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: chargeDistance
-      value: 15
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: dashingDistance
-      value: 30
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: trailingDistance
-      value: 8
+      value: 5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1454,15 +1454,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: chargeDistance
-      value: 15
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: dashingDistance
-      value: 30
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: trailingDistance
-      value: 8
+      value: 5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7838,15 +7838,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: chargeDistance
-      value: 15
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: dashingDistance
-      value: 30
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 5270048040237610967, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: trailingDistance
-      value: 8
+      value: 5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
