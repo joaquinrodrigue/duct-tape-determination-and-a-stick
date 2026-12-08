@@ -24,6 +24,7 @@ public class GameStateController : MonoBehaviour
 
     private const int CharacterCount = 4;
     private bool developerMode;
+    private CameraPositioning cameraPositioning;
     private List<GameObject> players = new();
     private readonly List<InputDevice> joinedPlayers = new();
     private readonly Dictionary<InputDevice, GameObject> playerByDevice = new();
@@ -47,6 +48,11 @@ public class GameStateController : MonoBehaviour
     public GameOverState gameOverState;
     public GameWinState gameWinState;
     public GameState currentState;
+
+    private void Awake()
+    {
+        cameraPositioning = FindFirstObjectByType<CameraPositioning>();
+    }
 
     public void ChangeState(GameState newState)
     {
@@ -238,6 +244,9 @@ public class GameStateController : MonoBehaviour
             return false;
         }
 
+        if (!TryGetMovementCamera(index, out Camera movementCamera))
+            return false;
+
         PlayerInput playerInput = PlayerInput.Instantiate(prefab, pairWithDevice: device);
         if (playerInput == null)
         {
@@ -255,6 +264,7 @@ public class GameStateController : MonoBehaviour
             return false;
         }
 
+        movement.SetMovementCamera(movementCamera);
         movement.InputDevice = device;
         player.transform.position = GetPlayerSpawnPosition(index);
         players.Add(player);
@@ -324,6 +334,12 @@ public class GameStateController : MonoBehaviour
         rubberbandController.transform.position = startPoint.position;
         for (int i = 0; i < CharacterCount; i++)
         {
+            if (!TryGetMovementCamera(i, out Camera movementCamera))
+            {
+                developerSpawnRoutine = null;
+                yield break;
+            }
+
             GameObject playerPrefab = playerCharacterPrefabs[i];
             GameObject player = Instantiate(playerPrefab);
             PlayerMovement movement = player.GetComponent<PlayerMovement>();
@@ -335,6 +351,7 @@ public class GameStateController : MonoBehaviour
                 continue;
             }
 
+            movement.SetMovementCamera(movementCamera);
             movement.EnableDeveloperKeyboardControl();
             player.transform.position = GetPlayerSpawnPosition(i);
             players.Add(player);
@@ -342,6 +359,25 @@ public class GameStateController : MonoBehaviour
         }
 
         developerSpawnRoutine = null;
+    }
+
+    private bool TryGetMovementCamera(int playerIndex, out Camera movementCamera)
+    {
+        movementCamera = null;
+        if (cameraPositioning == null)
+        {
+            Debug.LogError("Spawning players requires a CameraPositioning component.", this);
+            return false;
+        }
+
+        movementCamera = cameraPositioning.GetMovementCamera(playerIndex);
+        if (movementCamera == null)
+        {
+            Debug.LogError($"No movement camera is available for player {playerIndex + 1}.", this);
+            return false;
+        }
+
+        return true;
     }
 
     private void CancelDeveloperSpawn()

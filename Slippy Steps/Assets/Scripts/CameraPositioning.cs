@@ -4,8 +4,8 @@ public class CameraPositioning : MonoBehaviour
 {
     [SerializeField] private Transform tetherPoint;
     [Header("World-space offsets from the player center")]
-    [SerializeField] private Vector3 leftCameraOffset = new(14.281f, 3.04f, -5.4931f);
-    [SerializeField] private Vector3 rightCameraOffset = new(10.9248f, 3.04f, 10.7131f);
+    [SerializeField] private Vector3 leftCameraOffset = new(0f, 3f, -6f);
+    [SerializeField] private Vector3 rightCameraOffset = new(0f, 3f, 6f);
     [SerializeField] private float minimumDistance = 12f;
     [SerializeField] private float framingPadding = 1.1f;
     [SerializeField] private float playerBoundsRadius = 1f;
@@ -121,6 +121,15 @@ public class CameraPositioning : MonoBehaviour
 
         spiralStartHeight = playerHeight;
         spiralRotationActive = true;
+    }
+
+    public Camera GetMovementCamera(int playerIndex)
+    {
+        if (playerIndex < 0 || playerIndex >= 4)
+            return null;
+
+        // Display 0 is the front camera; display 1 is the back camera.
+        return playerIndex < 2 ? leftCamera : rightCamera;
     }
 
     private void LateUpdate()

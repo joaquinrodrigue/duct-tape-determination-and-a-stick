@@ -46,6 +46,7 @@ public class PlayerMovement : MonoBehaviour
 
     private Vector2 moveInput;
     private InputDevice inputDevice;
+    private Transform movementCamera;
     private RubberbandController rubberbandController;
     private bool developerKeyboardControl;
     private InputAction xActionRuntime;
@@ -124,6 +125,17 @@ public class PlayerMovement : MonoBehaviour
     public void SetRubberbandController(RubberbandController controller)
     {
         rubberbandController = controller;
+    }
+
+    public void SetMovementCamera(Camera camera)
+    {
+        if (camera == null)
+        {
+            Debug.LogError("PlayerMovement requires a camera to determine its movement direction.", this);
+            return;
+        }
+
+        movementCamera = camera.transform;
     }
 
     private void OnXMoveEnter(InputAction.CallbackContext ctx)
@@ -205,7 +217,7 @@ public class PlayerMovement : MonoBehaviour
     {
         if(IsRagdolled) return;
 
-        Vector3 moveDirection = new Vector3(MoveInput.x, 0f, MoveInput.y).normalized;
+        Vector3 moveDirection = GetCameraRelativeMoveDirection();
         Vector3 horizontalVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
         bool isGrounded = TryGetGroundHit(out RaycastHit groundHit);
         UpdateFacingDirection(horizontalVelocity);
@@ -278,7 +290,7 @@ public class PlayerMovement : MonoBehaviour
 
         rb.constraints = RigidbodyConstraints.None;
 
-        Vector3 moveDir = new Vector3(MoveInput.x, 0f, MoveInput.y);
+        Vector3 moveDir = GetCameraRelativeMoveDirection();
         Vector3 spinAxis;
         if(customSpinAxis.HasValue && customSpinAxis.Value.sqrMagnitude > 0.001f)
         {
@@ -347,6 +359,15 @@ public class PlayerMovement : MonoBehaviour
 
         rb.mass = Mathf.Max(rb.mass, originalMass * Mathf.Max(1f, massMultiplier));
         rb.AddForce(knockbackImpulse, ForceMode.Impulse);
+    }
+
+    private Vector3 GetCameraRelativeMoveDirection()
+    {
+        if (movementCamera == null)
+            return Vector3.zero;
+
+        Quaternion cameraYaw = Quaternion.Euler(0f, movementCamera.eulerAngles.y, 0f);
+        return (cameraYaw * new Vector3(MoveInput.x, 0f, MoveInput.y)).normalized;
     }
 
     public bool GetJumpPressed()
