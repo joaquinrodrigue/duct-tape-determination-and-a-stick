@@ -38,7 +38,7 @@ public struct ArduinoInputState : IInputStateTypeInfo
 [InputControlLayout(stateType = typeof(ArduinoInputState))]
 public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 {
-    private readonly static bool debugEnabled = true;
+    private readonly static bool debugEnabled = false;
 
     public AxisControl xAxis { get; private set; }
     public AxisControl yAxis { get; private set; }
@@ -85,7 +85,7 @@ public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
 /// </summary>
 public class ArduinoControlDevice : IDisposable
 {
-    private static readonly bool debugEnabled = true;
+    private static readonly bool debugEnabled = false;
 
     // devices
     private ArduinoDevice leftController;
@@ -101,15 +101,14 @@ public class ArduinoControlDevice : IDisposable
     /// <summary>
     /// Initializes the two input devices
     /// </summary>
-    public ArduinoControlDevice()
+    public ArduinoControlDevice(ArduinoReceiver api)
     {
-        Initialize();
+        Initialize(api);
     }
 
-    public void Initialize() 
+    public void Initialize(ArduinoReceiver api) 
     {
 #if UNITY_EDITOR || UNITY_STANDALONE
-        if (debugEnabled) Debug.Log("Registering layouts...");
         // register the layouts
         // ---------- NEW GAME BREAKING UNITY BUG ----------
         // IF YOU REGISTER THE SAME INPUTLAYOUT MORE THAN ONCE,
@@ -119,6 +118,7 @@ public class ArduinoControlDevice : IDisposable
         // GAME I WAS WORKING ON, I'D HAVE 4 NICKELS NOW
         if (!InputSystem.ListLayouts().Contains("ArduinoDevice"))
         {
+            if (debugEnabled) Debug.Log("Registering layouts...");
             InputSystem.RegisterLayout<ArduinoDevice>(
                 InterfaceName,
                 matches: new InputDeviceMatcher()
@@ -127,28 +127,40 @@ public class ArduinoControlDevice : IDisposable
             );
         }
 
-        // we still run through the receiver object
-        try
-        {
-            if (api == null) api = new ArduinoReceiver();
-            if (!api.Active) return; // makes sure we don't continue if it failed
-        }
-        catch
-        {
-            if (debugEnabled) Debug.Log("Attempted to build an Arduino controller; no controller found");
-            return;
-        }
-
         // make sure we arent duping the controller + create
-        bool exists = InputSystem.devices.Any(d =>
+        // if api hasnt been made yet, always assume false
+        bool exists = api != null ? InputSystem.devices.Any(d =>
             (d.description.interfaceName.Equals(InterfaceName)
             && d.description.serial.Equals(api.ID1))
             || (d.description.interfaceName.Equals(InterfaceName)
-            && d.description.serial.Equals(api.ID2)));
+            && d.description.serial.Equals(api.ID2))) : false;
         if (!exists)
         {
             if (debugEnabled) Debug.Log("Building controllers...");
-            leftController = InputSystem.AddDevice(new InputDeviceDescription {
+            // we still run through the receiver object
+            try
+            {
+                if (api == null || !api.Active)
+                {
+                    if (debugEnabled) Debug.Log("No existing API connection, making a new one");
+                    api = new ArduinoReceiver();
+                }
+                else if (debugEnabled) Debug.Log($"API connection: {api}");
+                this.api = api;
+                if (!api.Active)
+                {
+                    if (debugEnabled) Debug.Log("API failed to start, cancelled controller build");
+                    return; // makes sure we don't continue if it failed
+                }
+            }
+            catch
+            {
+                if (debugEnabled) Debug.Log("Attempted to build an Arduino controller; error happened");
+                return;
+            }
+
+            leftController = InputSystem.AddDevice(new InputDeviceDescription
+            {
                 interfaceName = InterfaceName,
                 product = ProductName,
                 serial = api.ID1
@@ -163,13 +175,13 @@ public class ArduinoControlDevice : IDisposable
         // experimental obtain the existing devices using those IDs
         else
         {
-            if (debugEnabled) Debug.Log($"Existing controllers ID {api.ID1} and {api.ID2} found");
             leftController = InputSystem.devices.Single(d =>
                 d.description.interfaceName.Equals(InterfaceName)
                 && d.description.serial.Equals(api.ID1)) as ArduinoDevice;
             rightController = InputSystem.devices.Single(d =>
                 d.description.interfaceName.Equals(InterfaceName)
                 && d.description.serial.Equals(api.ID2)) as ArduinoDevice;
+            if (debugEnabled) Debug.Log($"Existing controllers ID {api.ID1} and {api.ID2} found");
         }
 
         // small config
@@ -216,11 +228,15 @@ public class ArduinoControlDevice : IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (!api.Active) return;
+        if (leftController != null) InputSystem.RemoveDevice(leftController);
+        if (rightController != null) InputSystem.RemoveDevice(rightController);
         InputSystem.onDeviceChange -= OnDeviceChange;
-        InputSystem.RemoveDevice(leftController);
-        InputSystem.RemoveDevice(rightController);
-        api.Close();
+        if (api != null) api.Close();
+    }
+
+    public ArduinoReceiver GetAPI()
+    {
+        return api;
     }
 }
 
@@ -239,6 +255,8 @@ public static class ControllerLoader
     // players on the Arduino controllers. Please stop deleting two
     private static ArduinoControlDevice one;
     private static ArduinoControlDevice two;
+    private static ArduinoReceiver oneAPI;
+    private static ArduinoReceiver twoAPI;
     private static bool listeningForDeviceChanges;
     private static bool initialized;
 
@@ -260,12 +278,16 @@ public static class ControllerLoader
         if (two != null) two.Dispose();
         one = null;
         two = null;
+        oneAPI = null;
+        twoAPI = null;
     }
 
     [MenuItem("Build Arduino Controllers", menuItem = "Arduino/Build Arduino Controllers")]
     static void BuildControllers()
     {
-        if (one == null) one = new ArduinoControlDevice();
-        if (two == null) two = new ArduinoControlDevice();
+        if (one == null) one = new ArduinoControlDevice(oneAPI);
+        if (two == null) two = new ArduinoControlDevice(twoAPI);
+        oneAPI = one.GetAPI();
+        twoAPI = two.GetAPI();
     }
 }
