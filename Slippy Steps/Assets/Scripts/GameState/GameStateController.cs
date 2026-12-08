@@ -25,6 +25,7 @@ public class GameStateController : MonoBehaviour
     private const int CharacterCount = 4;
     private bool developerMode;
     private CameraPositioning cameraPositioning;
+    private InputActionAsset runtimeInputActionAsset;
     private List<GameObject> players = new();
     private readonly List<InputDevice> joinedPlayers = new();
     private readonly Dictionary<InputDevice, GameObject> playerByDevice = new();
@@ -32,7 +33,7 @@ public class GameStateController : MonoBehaviour
     private float lastJoinedTime = 0;
     private InputDevice lastJoinedDevice = null;
     private Coroutine developerSpawnRoutine;
-    private readonly HashSet<string> allowedSchemes = new() { "Arduino", "Gamepad", "Joystick" };
+    private readonly HashSet<string> allowedSchemes = new() { "ArduinoDevice","ArduinoDevice1", "Gamepad", "Joystick" };
     private readonly HashSet<string> steamInterfaceNames = new() { "XInput", "HID" };
 
     public InputActionReference pauseAction;
@@ -52,6 +53,19 @@ public class GameStateController : MonoBehaviour
     private void Awake()
     {
         cameraPositioning = FindFirstObjectByType<CameraPositioning>();
+        if (inputActionAsset == null)
+        {
+            Debug.LogError("GameStateController requires an input action asset.", this);
+            return;
+        }
+
+        runtimeInputActionAsset = Instantiate(inputActionAsset);
+    }
+
+    private void OnDestroy()
+    {
+        if (runtimeInputActionAsset != null)
+            Destroy(runtimeInputActionAsset);
     }
 
     public void ChangeState(GameState newState)
@@ -392,9 +406,11 @@ public class GameStateController : MonoBehaviour
     //input controll
     private void OnEnable()
     {
-        pauseActionRuntime = inputActionAsset.FindAction(pauseAction.action.name);
-        restartActionRuntime = inputActionAsset.FindAction(restartAction.action.name);
-        joinActionRuntime = inputActionAsset.FindAction(joinAction.action.name);
+        if (runtimeInputActionAsset == null) return;
+
+        pauseActionRuntime = runtimeInputActionAsset.FindAction(pauseAction.action.name);
+        restartActionRuntime = runtimeInputActionAsset.FindAction(restartAction.action.name);
+        joinActionRuntime = runtimeInputActionAsset.FindAction(joinAction.action.name);
 
         pauseActionRuntime.performed += OnPausePerformed;
         pauseActionRuntime.Enable();
@@ -406,9 +422,7 @@ public class GameStateController : MonoBehaviour
 
     private void OnDisable()
     {
-        pauseActionRuntime = inputActionAsset.FindAction(pauseAction.action.name);
-        restartActionRuntime = inputActionAsset.FindAction(restartAction.action.name);
-        joinActionRuntime = inputActionAsset.FindAction(joinAction.action.name);
+        if (runtimeInputActionAsset == null) return;
 
         pauseActionRuntime.Disable();
         restartActionRuntime.Disable();
