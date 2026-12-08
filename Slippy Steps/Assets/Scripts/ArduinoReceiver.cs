@@ -7,7 +7,7 @@ using System.IO.Ports;
 /// </summary>
 public class ArduinoReceiver 
 {
-    private static readonly bool debugEnabled = true;
+    private static readonly bool debugEnabled = false;
 
     // config data
     private readonly int center = 512;
@@ -54,6 +54,27 @@ public class ArduinoReceiver
                 if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
 
                 // tell the arduino to start schmovin
+                port.WriteLine(ID1.ToString());
+                port.WriteLine(ID2.ToString());
+                port.ReadTimeout = 10;
+
+                if (debugEnabled) Debug.Log("Successfully opened controller on port " + open);
+                Active = true;
+                break;
+            }
+            catch (TimeoutException)
+            {
+                // attempt to still read, but this time from the end of a line
+                port.WriteLine("12345"); // my special code to tell the arduino
+                                         // to repost id numbers
+                                         // in this specific case, no dummy read should be needed
+                string first = port.ReadTo("\n");
+                string second = port.ReadTo("\n");
+                ID1 = first;
+                ID2 = second;
+                if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
+
+                // not really needed but tell the arduino to start schmovin
                 port.WriteLine(ID1.ToString());
                 port.WriteLine(ID2.ToString());
                 port.ReadTimeout = 10;
@@ -123,6 +144,8 @@ public class ArduinoReceiver
 
     public void Close()
     {
+        if (debugEnabled) Debug.Log("Closing API");
+        if (port == null) return;
         port.Close();
         port.Dispose();
     }
