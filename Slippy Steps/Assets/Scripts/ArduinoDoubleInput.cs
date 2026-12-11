@@ -16,20 +16,20 @@ using UnityEngine.InputSystem.Utilities;
 /// <summary>
 /// Arduino's  memory structure layout
 /// </summary>
-[StructLayout(LayoutKind.Explicit, Size = 5)]
+[StructLayout(LayoutKind.Explicit, Size = 8)]
 public struct ArduinoInputState : IInputStateTypeInfo
 {
     public FourCC format { get => new('A', 'R', 'D', 'O'); }
 
-    [InputControl(name = "xAxis", layout = "Axis")]
+    [InputControl(name = "xAxis", layout = "Axis", format = "SHRT", offset = 0)]
     [FieldOffset(0)]
     public short xAxis;
 
-    [InputControl(name = "yAxis", layout = "Axis")]
+    [InputControl(name = "yAxis", layout = "Axis", format = "SHRT", offset = 2)]
     [FieldOffset(2)]
     public short yAxis;
 
-    [InputControl(name = "button", layout = "Button", bit = 0)]
+    [InputControl(name = "button", layout = "Button", bit = 0, format = "BIT", offset = 4)]
     [FieldOffset(4)]
     public byte button;
 }
@@ -71,6 +71,12 @@ public class ArduinoDevice : InputDevice, IInputUpdateCallbackReceiver
             state.xAxis = Flip ? API.XMovement1 : API.XMovement2;
             state.yAxis = Flip ? API.YMovement1 : API.YMovement2;
             state.button = (byte)((Flip ? API.JumpHeld1 : API.JumpHeld2) ? 1 : 0);
+
+            if (state.button != 0 || state.xAxis != 0 || state.yAxis != 0)
+            {
+                Debug.Log($"[{name}] Queuing x={state.xAxis}, y={state.yAxis}, btn={state.button} | " +
+                        $"added={added}, enabled={enabled}, structBytes={Marshal.SizeOf<ArduinoInputState>()}");
+            }
             InputSystem.QueueStateEvent(this, state);
         }
         catch (Exception e)
@@ -199,6 +205,10 @@ public class ArduinoControlDevice : IDisposable
         InputSystem.onDeviceChange += OnDeviceChange;
         Application.quitting += Dispose;
 #endif
+
+#if UNITY_EDITOR
+        EditorApplication.playModeStateChanged += CheckDispose;
+#endif
     }
 
     /// <summary>
@@ -222,6 +232,16 @@ public class ArduinoControlDevice : IDisposable
         rightController.API = api;
         rightController.Flip = true;
     }
+
+#if UNITY_EDITOR
+    public void CheckDispose(PlayModeStateChange state)
+    {
+        if (state == PlayModeStateChange.ExitingPlayMode)
+        {
+            Dispose();
+        }
+    }
+    #endif
 
     /// <summary>
     /// Disposes of the two controllers
@@ -265,13 +285,15 @@ public static class ControllerLoader
         StartItUp();
     }
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void StartItUp()
     {
         BuildControllers();
     }
 
+#if UNITY_EDITOR
     [MenuItem("Reset Arduino Controllers", menuItem = "Arduino/Reset Arduino Controllers")]
+    #endif
     static void ResetControllers()
     {
         if (one != null) one.Dispose();
@@ -281,8 +303,9 @@ public static class ControllerLoader
         oneAPI = null;
         twoAPI = null;
     }
-
+    #if UNITY_EDITOR
     [MenuItem("Build Arduino Controllers", menuItem = "Arduino/Build Arduino Controllers")]
+    #endif
     static void BuildControllers()
     {
         if (one == null) one = new ArduinoControlDevice(oneAPI);

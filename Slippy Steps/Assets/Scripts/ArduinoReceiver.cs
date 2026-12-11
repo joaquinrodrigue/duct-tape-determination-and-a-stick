@@ -42,15 +42,15 @@ public class ArduinoReceiver
                 // start port
                 port = new(open, 19200);
                 port.Open();
-                port.ReadTimeout = 1000; // temporary pairing timeout
+                port.ReadTimeout = 3500; // temporary pairing timeout
                 if (debugEnabled) Debug.Log("Opened port " + open);
 
                 // pair it up
                 string dummy = port.ReadTo("\n"); // dummy read to clear an unfinished row
                 string first = port.ReadTo("\n");
                 string second = port.ReadTo("\n");
-                ID1 = first;
-                ID2 = second;
+                ID1 = first.Trim();
+                ID2 = second.Trim();
                 if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
 
                 // tell the arduino to start schmovin
@@ -70,8 +70,8 @@ public class ArduinoReceiver
                                          // in this specific case, no dummy read should be needed
                 string first = port.ReadTo("\n");
                 string second = port.ReadTo("\n");
-                ID1 = first;
-                ID2 = second;
+                ID1 = first.Trim();
+                ID2 = second.Trim();
                 if (debugEnabled) Debug.Log($"Controller IDS: {ID1} and {ID2}");
 
                 // not really needed but tell the arduino to start schmovin
@@ -112,13 +112,13 @@ public class ArduinoReceiver
             {
                 string Arudine = port.ReadLine();
                 //Debug.Log(Arudine);
-                string[] ArduinoInputs = Arudine.Split(';');
+                string[] ArduinoInputs = Arudine.Trim().Split(';');
                 string X_Input = ArduinoInputs[0];
                 string Y_Input = ArduinoInputs[1];
                 string B_Input = ArduinoInputs[2];
                 string ID = ArduinoInputs[3];
                 if (debugEnabled) Debug.Log("X Input: " + X_Input + " ... Y Input: " + Y_Input + "... B Input: " + B_Input + " ... ID: " + ID);
-
+                
                 if (ID.Equals(ID1))
                 {
                     XMovement1 = (short)((short.Parse(X_Input) - center) * mult);

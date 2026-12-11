@@ -33,7 +33,7 @@ public class GameStateController : MonoBehaviour
     private float lastJoinedTime = 0;
     private InputDevice lastJoinedDevice = null;
     private Coroutine developerSpawnRoutine;
-    private readonly HashSet<string> allowedSchemes = new() { "ArduinoDevice","ArduinoDevice1", "Gamepad", "Joystick" };
+    private readonly HashSet<string> allowedSchemes = new() { "ArduinoDevice","ArduinoDevice1", "Gamepad", "Joystick", "Arduino", "Keyboard&Mouse" };
     private readonly HashSet<string> steamInterfaceNames = new() { "XInput", "HID" };
 
     public InputActionReference pauseAction;
@@ -435,6 +435,8 @@ public class GameStateController : MonoBehaviour
 
     private void OnJoinPerformed(InputAction.CallbackContext context)
     {
+        Debug.Log($"Join performed by device: {context.control.device.name} (layout: {context.control.device.layout})");
+
         if (!HasAllCharacterPrefabs())
         {
             Debug.LogError("Joining players requires four character prefabs.", this);
@@ -484,7 +486,11 @@ public class GameStateController : MonoBehaviour
         if(!TryGetControlScheme(context, out string scheme)) return false;
         
         //stop invalid or duplicate controllers
-        if(string.IsNullOrEmpty(scheme) || !allowedSchemes.Contains(scheme)) return false;
+        if (string.IsNullOrEmpty(scheme) || !allowedSchemes.Contains(scheme))
+        {
+            Debug.LogWarning($"Join rejected for {device.name}: resolved scheme '{scheme}' is not in allowedSchemes.");
+            return false;
+        }
         if(joinedPlayers.Contains(device) || suppressedControllers.Contains(device)) return false;
         if(lastJoinedDevice != null 
             && (Time.unscaledTime - lastJoinedTime) <= steamDuplicateWindow 
