@@ -93,9 +93,9 @@ AudioRandomContainer:
   - {fileID: -961759299365660297}
   - {fileID: -7880328825466325864}
   - {fileID: -1657310861791107076}
-  m_AvoidRepeatingLast: 0
-  m_PlaybackMode: 0
-  m_TriggerMode: 1
+  m_AvoidRepeatingLast: 1
+  m_PlaybackMode: 2
+  m_TriggerMode: 0
   m_AutomaticTriggerMode: 1
   m_LoopMode: 2
   m_VolumeRandomizationEnabled: 0

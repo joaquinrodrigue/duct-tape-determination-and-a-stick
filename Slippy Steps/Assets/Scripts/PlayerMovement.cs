@@ -58,6 +58,7 @@ public class PlayerMovement : MonoBehaviour
     private float capsuleHalfHeight;
     private float originalMass;
     private RigidbodyConstraints originalConstraints;
+    private bool animatorWasEnabledBeforeRagdoll = true;
     private float ragdollStartTime;
     private float activeRagdollGroundWait;
     private Coroutine wakeupCoroutine;
@@ -81,6 +82,8 @@ public class PlayerMovement : MonoBehaviour
         originalConstraints = rb.constraints;
         capsuleCollider = GetComponent<CapsuleCollider>();
         capsuleHalfHeight = capsuleCollider.height * 0.5f * transform.localScale.y;
+        if (animator != null)
+            animatorWasEnabledBeforeRagdoll = animator.enabled;
         voiceAudio = GetComponentInChildren<PlayerVoiceAudio>(true);
         if (voiceAudio == null)
             Debug.LogError("PlayerMovement requires a PlayerVoiceAudio component on the player.", this);
@@ -226,15 +229,7 @@ public class PlayerMovement : MonoBehaviour
         bool isGrounded = TryGetGroundHit(out RaycastHit groundHit);
         UpdateFacingDirection(horizontalVelocity);
 
-        if (MoveInput.sqrMagnitude > 0.001f)
-        {
-            animator.SetFloat("Speed", horizontalVelocity.magnitude);
-
-        }
-        if (MoveInput.sqrMagnitude <= 0.001f)
-        {
-            animator.SetFloat("Speed", 0f);
-        }
+        animator.SetFloat("Speed", MoveInput.sqrMagnitude > 0.001f ? 1f : 0f);
             
         if (JumpPressed)
         {
@@ -282,6 +277,9 @@ public class PlayerMovement : MonoBehaviour
 
     public void TriggerRagdoll(Vector3? customSpinAxis = null, float? ragdollGroundWaitOverride = null)
     {
+        if (!IsRagdolled && animator != null)
+            animatorWasEnabledBeforeRagdoll = animator.enabled;
+
         if(wakeupCoroutine != null)
         {
             StopCoroutine(wakeupCoroutine);
@@ -290,6 +288,8 @@ public class PlayerMovement : MonoBehaviour
 
         isWakingUp = false;
         IsRagdolled = true;
+        if (animator != null)
+            animator.enabled = false;
         JumpPressed = false;
         ragdollStartTime = Time.time;
         activeRagdollGroundWait = Mathf.Max(0f, ragdollGroundWaitOverride ?? ragdollGroundWait);
@@ -350,11 +350,7 @@ public class PlayerMovement : MonoBehaviour
         rb.position = position;
         rb.rotation = rotation;
 
-        if (animator != null)
-        {
-            animator.ResetTrigger("Jump");
-            animator.SetFloat("Speed", 0f);
-        }
+        RestoreAnimator();
     }
 
     private void ReceiveKnockback(Vector3 knockbackImpulse, float massMultiplier, float? ragdollGroundWaitOverride)
@@ -508,5 +504,16 @@ public class PlayerMovement : MonoBehaviour
         isWakingUp = false;
         JumpPressed = false;
         rb.mass = originalMass;
+        RestoreAnimator();
+    }
+
+    private void RestoreAnimator()
+    {
+        if (animator == null)
+            return;
+
+        animator.ResetTrigger("Jump");
+        animator.SetFloat("Speed", 0f);
+        animator.enabled = animatorWasEnabledBeforeRagdoll;
     }
 }
