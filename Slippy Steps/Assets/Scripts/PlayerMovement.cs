@@ -54,6 +54,7 @@ public class PlayerMovement : MonoBehaviour
     private InputAction jumpActionRuntime;
 
     private CapsuleCollider capsuleCollider;
+    private PlayerVoiceAudio voiceAudio;
     private float capsuleHalfHeight;
     private float originalMass;
     private RigidbodyConstraints originalConstraints;
@@ -80,6 +81,9 @@ public class PlayerMovement : MonoBehaviour
         originalConstraints = rb.constraints;
         capsuleCollider = GetComponent<CapsuleCollider>();
         capsuleHalfHeight = capsuleCollider.height * 0.5f * transform.localScale.y;
+        voiceAudio = GetComponentInChildren<PlayerVoiceAudio>(true);
+        if (voiceAudio == null)
+            Debug.LogError("PlayerMovement requires a PlayerVoiceAudio component on the player.", this);
     }
 
     void Start()
@@ -254,6 +258,8 @@ public class PlayerMovement : MonoBehaviour
             if (isGrounded)
                 SpawnDustBurst(groundHit);
 
+            Vector3 jumpHorizontalVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            voiceAudio?.PlayJump(jumpHorizontalVelocity, moveInput);
             animator.SetTrigger("Jump");
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0, rb.linearVelocity.z);
             rb.AddForce(Vector3.up * jumpSpeed, ForceMode.Impulse);
@@ -312,6 +318,7 @@ public class PlayerMovement : MonoBehaviour
 
     public void ReceiveEnemyHit(Vector3 knockbackImpulse, float massMultiplier)
     {
+        voiceAudio?.PlayHit();
         ReceiveKnockback(knockbackImpulse, massMultiplier, null);
         rubberbandController?.ApplyImpactKnockback(rb, knockbackImpulse);
     }

@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1233149941 &-8628429351955539767
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_12_{-8628429351955539767}
+  m_AudioClip: {fileID: 8300000, guid: 3c3e2b35d1a3f40ec87628f775cb19b4, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1233149941 &-7880328825466325864
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_26_{-7880328825466325864}
+  m_AudioClip: {fileID: 8300000, guid: 4f6fc51c549d047d1b94ec3fe95d95fc, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1233149941 &-5239412770359786935
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_04_{-5239412770359786935}
+  m_AudioClip: {fileID: 8300000, guid: 56f7346f272814c56b949d30605c2d89, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1233149941 &-1657310861791107076
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_30_{-1657310861791107076}
+  m_AudioClip: {fileID: 8300000, guid: 0aeb157a9f1fc4f50bc1a0d8bd6cbe2e, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1233149941 &-961759299365660297
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_22_{-961759299365660297}
+  m_AudioClip: {fileID: 8300000, guid: 3b4c78332705f49f69bed3ad1a55121a, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1233149941 &1760324535821522079
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_08_{1760324535821522079}
+  m_AudioClip: {fileID: 8300000, guid: 4a01489dda8964e0684f90b1a079a717, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1233149941 &5269673455032346321
+AudioContainerElement:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_16_{5269673455032346321}
+  m_AudioClip: {fileID: 8300000, guid: 372c77e04b745423ab1166384381fd59, type: 3}
+  m_Volume: 0
+  m_Enabled: 1
+--- !u!1307931743 &6418180475301049370
+AudioRandomContainer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HUP_RC
+  m_Volume: 0
+  m_Pitch: 0
+  m_AutomaticTriggerTime: 0
+  m_LoopCount: 1
+  m_VolumeRandomizationRange: {x: 0, y: 0}
+  m_PitchRandomizationRange: {x: 0, y: 0}
+  m_AutomaticTriggerTimeRandomizationRange: {x: 0, y: 0}
+  m_LoopCountRandomizationRange: {x: 0, y: 0}
+  m_Elements:
+  - {fileID: -5239412770359786935}
+  - {fileID: 1760324535821522079}
+  - {fileID: -8628429351955539767}
+  - {fileID: 5269673455032346321}
+  - {fileID: -961759299365660297}
+  - {fileID: -7880328825466325864}
+  - {fileID: -1657310861791107076}
+  m_AvoidRepeatingLast: 0
+  m_PlaybackMode: 0
+  m_TriggerMode: 1
+  m_AutomaticTriggerMode: 1
+  m_LoopMode: 2
+  m_VolumeRandomizationEnabled: 0
+  m_PitchRandomizationEnabled: 0
+  m_AutomaticTriggerTimeRandomizationEnabled: 0
+  m_LoopCountRandomizationEnabled: 0
