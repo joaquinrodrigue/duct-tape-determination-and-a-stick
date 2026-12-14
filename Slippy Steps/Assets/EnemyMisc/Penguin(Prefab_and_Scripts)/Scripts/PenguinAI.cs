@@ -38,8 +38,10 @@ public class PenguinAI : MonoBehaviour
     [Header("Crash")]
     [SerializeField] public float crashTime = 2f;
 
+    [Header("Other")]
     private Rigidbody body;
     private FloorCheck floorCheck;
+    [SerializeField] private Animator animator;
 
     public State state;
     private float stateTimer;
@@ -127,6 +129,7 @@ public class PenguinAI : MonoBehaviour
             case State.Cooldown: UpdateCooldown(); break;
             case State.Crash:    UpdateCrash();    break;
         }
+        UpdateAnimation();
     }
 
     // ---------- Target helpers ----------
@@ -336,6 +339,19 @@ public class PenguinAI : MonoBehaviour
         StopMoving();
         stateTimer -= Time.fixedDeltaTime;
         if (stateTimer <= 0f) SetState(State.Wander);
+    }
+
+    // animation
+    private void UpdateAnimation()
+    {
+        if (state == State.Charging)
+        {
+            animator.SetBool("sliding", true);
+        }
+        else if (state == State.Crash || state == State.Cooldown)
+        {
+            animator.SetBool("sliding", false);
+        }
     }
 
     // ---------- Movement helpers ----------
