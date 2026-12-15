@@ -21,20 +21,38 @@ public class SpiralCameraRotationTrigger : MonoBehaviour
     {
         Debug.Log($"SpiralCameraRotationTrigger: {other.name} entered the trigger.", this);
 
-        Transform tetherPoint = other.transform;
-        while (tetherPoint != null && !tetherPoint.CompareTag("TetherPoint"))
-            tetherPoint = tetherPoint.parent;
-
-        if (tetherPoint == null)
+        Transform tetherPoint = FindTetherPoint(other.transform);
+        if (tetherPoint == null || !TryGetCameraPositioning())
             return;
-
-        if (cameraPositioning == null)
-        {
-            Debug.LogError("SpiralCameraRotationTrigger is not connected to CameraPositioning.", this);
-            return;
-        }
 
         Debug.Log($"SpiralCameraRotationTrigger: {tetherPoint.name} reached the spiral start.", this);
         cameraPositioning.BeginSpiralRotation(tetherPoint.position.y);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        Transform tetherPoint = FindTetherPoint(other.transform);
+        if (tetherPoint == null || cameraPositioning == null ||
+            !cameraPositioning.IsBeyondSpiralStartPlane(tetherPoint.position))
+            return;
+
+        cameraPositioning.BeginSpiralRotation(tetherPoint.position.y);
+    }
+
+    private Transform FindTetherPoint(Transform candidate)
+    {
+        while (candidate != null && !candidate.CompareTag("TetherPoint"))
+            candidate = candidate.parent;
+
+        return candidate;
+    }
+
+    private bool TryGetCameraPositioning()
+    {
+        if (cameraPositioning != null)
+            return true;
+
+        Debug.LogError("SpiralCameraRotationTrigger is not connected to CameraPositioning.", this);
+        return false;
     }
 }

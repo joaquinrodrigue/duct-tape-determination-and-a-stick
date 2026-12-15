@@ -32,6 +32,9 @@ public class CameraPositioning : MonoBehaviour
     private bool rightCameraRecovering;
     private bool hasPositionedCameras;
     private bool spiralRotationActive;
+    private bool spiralHasPassedStartPlane;
+    private bool spiralCanBegin = true;
+    private Transform spiralStartTransform;
     private float spiralStartHeight;
 
     private void Awake()
@@ -106,6 +109,7 @@ public class CameraPositioning : MonoBehaviour
             return;
         }
 
+        spiralStartTransform = spiralStartObject.transform;
         SpiralCameraRotationTrigger spiralTrigger =
             spiralStartObject.GetComponent<SpiralCameraRotationTrigger>();
         if (spiralTrigger == null)
@@ -116,11 +120,30 @@ public class CameraPositioning : MonoBehaviour
 
     public void BeginSpiralRotation(float playerHeight)
     {
-        if (spiralRotationActive)
+        if (spiralRotationActive || !spiralCanBegin)
             return;
 
         spiralStartHeight = playerHeight;
         spiralRotationActive = true;
+        spiralCanBegin = false;
+        spiralHasPassedStartPlane = IsBeyondSpiralStartPlane(tetherPoint.position);
+    }
+
+    private void ResetSpiralRotation()
+    {
+        spiralRotationActive = false;
+        spiralHasPassedStartPlane = false;
+        spiralCanBegin = false;
+        leftCameraVelocity = Vector3.zero;
+        rightCameraVelocity = Vector3.zero;
+        leftCameraRecovering = false;
+        rightCameraRecovering = false;
+    }
+
+    public bool IsBeyondSpiralStartPlane(Vector3 position)
+    {
+        return spiralStartTransform != null
+            && Vector3.Dot(position - spiralStartTransform.position, spiralStartTransform.forward) >= 0f;
     }
 
     public Camera GetMovementCamera(int playerIndex)
@@ -164,6 +187,22 @@ public class CameraPositioning : MonoBehaviour
                     furthestPlayerDistance,
                     Vector3.Distance(averagePosition, player.transform.position));
             }
+        }
+
+        if (spiralRotationActive)
+        {
+            if (IsBeyondSpiralStartPlane(tetherPoint.position))
+            {
+                spiralHasPassedStartPlane = true;
+            }
+            else if (spiralHasPassedStartPlane)
+            {
+                ResetSpiralRotation();
+            }
+        }
+        else if (!IsBeyondSpiralStartPlane(tetherPoint.position))
+        {
+            spiralCanBegin = true;
         }
 
         float requiredDistance = Mathf.Max(
