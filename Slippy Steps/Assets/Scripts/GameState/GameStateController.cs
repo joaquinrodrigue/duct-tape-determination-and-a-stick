@@ -95,8 +95,13 @@ public class GameStateController : MonoBehaviour
         if (keyboard.f1Key.wasPressedThisFrame)
             ToggleDeveloperMode();
 
-        if (developerMode && keyboard.f2Key.wasPressedThisFrame)
-            SpawnDeveloperPlayers();
+        if (developerMode)
+        {
+            if (keyboard.f2Key.wasPressedThisFrame)
+                SpawnDeveloperPlayers(CharacterCount);
+            else if (keyboard.f3Key.wasPressedThisFrame)
+                SpawnDeveloperPlayers(1);
+        }
     }
 
     private void UpdateTimer()
@@ -149,7 +154,7 @@ public class GameStateController : MonoBehaviour
         ResetTimer();
         if (developerMode)
         {
-            SpawnDeveloperPlayers();
+            SpawnDeveloperPlayers(CharacterCount);
             return;
         }
 
@@ -301,11 +306,11 @@ public class GameStateController : MonoBehaviour
         }
 
         Debug.Log(developerMode
-            ? "Developer mode enabled. Press F2 to spawn four keyboard-controlled players."
+            ? "Developer mode enabled. Press F2 to spawn four players or F3 to spawn one keyboard-controlled player."
             : "Developer mode disabled.");
     }
 
-    private void SpawnDeveloperPlayers()
+    private void SpawnDeveloperPlayers(int playerCount)
     {
         if (developerSpawnRoutine != null) return;
         if (!HasAllCharacterPrefabs() || startPoint == null || rubberbandController == null)
@@ -314,7 +319,7 @@ public class GameStateController : MonoBehaviour
             return;
         }
 
-        developerSpawnRoutine = StartCoroutine(SpawnDeveloperPlayersRoutine());
+        developerSpawnRoutine = StartCoroutine(SpawnDeveloperPlayersRoutine(playerCount));
     }
 
     private void ClearPlayers()
@@ -334,7 +339,7 @@ public class GameStateController : MonoBehaviour
         playerByDevice.Clear();
     }
 
-    private IEnumerator SpawnDeveloperPlayersRoutine()
+    private IEnumerator SpawnDeveloperPlayersRoutine(int playerCount)
     {
         ClearPlayers();
         yield return null;
@@ -346,7 +351,7 @@ public class GameStateController : MonoBehaviour
         }
 
         rubberbandController.transform.position = startPoint.position;
-        for (int i = 0; i < CharacterCount; i++)
+        for (int i = 0; i < playerCount; i++)
         {
             if (!TryGetMovementCamera(i, out Camera movementCamera))
             {
