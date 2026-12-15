@@ -457,7 +457,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 21.2
+      value: 22.2
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -497,7 +497,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString
@@ -1291,7 +1291,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString
@@ -7214,15 +7214,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 7.4
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 4.18
+      value: -2.54
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 12.91
+      value: 41.34
       objectReference: {fileID: 0}
     - target: {fileID: 177010772992478494, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_LocalRotation.w
@@ -7262,7 +7262,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1204378494497694541, guid: ffd2c788453d84d119e6ac47d1c1a14a, type: 3}
       propertyPath: m_TagString
